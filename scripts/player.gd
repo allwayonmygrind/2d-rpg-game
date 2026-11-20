@@ -3,6 +3,10 @@ extends CharacterBody2D
 const Definition = preload("res://data/character_definition.gd")
 const CharacterState = preload("res://scripts/character_state.gd")
 const Combatant = preload("res://scripts/combat/combatant.gd")
+const SkillDefinitionData = preload("res://data/skills/skill_definition.gd")
+const MeleeSkillEffect = preload("res://data/skills/melee_skill_effect.gd")
+
+signal training_slash_used
 
 # 테스트 월드용 회피 및 부활 설정.
 const DODGE_SPEED := 490.0
@@ -12,6 +16,7 @@ const RESPAWN_DELAY := 1.2
 
 @export var move_speed: float = 240.0
 @export var character_definition: Definition
+@export var training_slash: SkillDefinitionData
 
 var character_state: CharacterState
 var _spawn_position: Vector2
@@ -20,6 +25,8 @@ var _dodge_time := 0.0
 var _dodge_cooldown := 0.0
 var _dodge_direction := Vector2.ZERO
 var _attack_queued := false
+var _training_slash_requested := false
+var _training_slash_cooldown := 0.0
 
 @onready var combat: Combatant = $Combat
 @onready var _body: Polygon2D = $Body
@@ -28,6 +35,8 @@ var _attack_queued := false
 
 func _ready() -> void:
 	character_state = CharacterState.new(character_definition)
+	if training_slash != null:
+		character_state.skills.try_acquire(training_slash)
 	_spawn_position = global_position
 	combat.defeated.connect(_on_defeated)
 
@@ -36,6 +45,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"basic_attack") and combat.is_alive():
 		# 빠르게 눌렀다 떼어도 다음 물리 프레임에서 한 번 처리한다.
 		_attack_queued = true
+	if event.is_action_pressed(&"training_slash") and combat.is_alive():
+		_training_slash_requested = true
 
 
 func _physics_process(delta: float) -> void:
@@ -56,6 +67,7 @@ func _physics_process(delta: float) -> void:
 
 	_dodge_time = maxf(_dodge_time - delta, 0.0)
 	_dodge_cooldown = maxf(_dodge_cooldown - delta, 0.0)
+	_training_slash_cooldown = maxf(_training_slash_cooldown - delta, 0.0)
 	if Input.is_action_just_pressed(&"combat_dodge") and _dodge_cooldown <= 0.0:
 		_dodge_direction = direction if direction != Vector2.ZERO else combat.facing
 		_dodge_time = DODGE_DURATION
@@ -69,6 +81,11 @@ func _physics_process(delta: float) -> void:
 		if combat.try_attack():
 			_attack_queued = false
 
+	if _training_slash_requested:
+		_training_slash_requested = false
+		if training_slash != null and _training_slash_cooldown <= 0.0 and not combat.evading and not combat.guarding:
+			character_state.skills.try_use_skill(training_slash.skill_id, 0, _apply_training_slash)
+
 	velocity = _dodge_direction * DODGE_SPEED if combat.evading else direction * move_speed
 	move_and_slide()
 
@@ -78,6 +95,22 @@ func _on_defeated() -> void:
 	_dodge_time = 0.0
 	_dodge_cooldown = 0.0
 	_attack_queued = false
+	_training_slash_requested = false
+	_training_slash_cooldown = 0.0
 	velocity = Vector2.ZERO
 	combat.guarding = false
 	_body.color = Color("#625662")
+
+
+func _apply_training_slash(definition: SkillDefinitionData, _level: int) -> bool:
+	if definition.effects.is_empty():
+		return false
+	var melee := definition.effects[0] as MeleeSkillEffect
+	if melee == null:
+		return false
+	_training_slash_cooldown = melee.cooldown
+	var hit := combat.perform_melee_swing(melee.damage, melee.reach, melee.half_angle, Color("#9cdcff"))
+	var experience := melee.hit_xp if hit else melee.practice_xp
+	character_state.skills.record_skill_experience(definition.skill_id, experience)
+	training_slash_used.emit()
+	return true

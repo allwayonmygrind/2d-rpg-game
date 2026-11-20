@@ -27,6 +27,9 @@ var evading := false
 var _attack_cooldown := 0.0
 var _swing_time := 0.0
 var _swing_direction := Vector2.RIGHT
+var _swing_reach := 0.0
+var _swing_half_angle := 0.0
+var _swing_color := Color.TRANSPARENT
 var _hit_flash := 0.0
 
 
@@ -60,22 +63,33 @@ func try_attack() -> bool:
 		return false
 
 	_attack_cooldown = attack_interval
+	perform_melee_swing(attack_damage, attack_reach, attack_half_angle)
+	attacked.emit()
+	return true
+
+
+## 기본 공격과 스킬이 같은 판정을 사용한다. 실제 체력 감소가 있었는지 반환한다.
+func perform_melee_swing(damage: int, reach: float, half_angle: float, color := Color.TRANSPARENT) -> bool:
 	_swing_time = 0.14
 	_swing_direction = facing
-	var minimum_dot := cos(deg_to_rad(attack_half_angle))
+	_swing_reach = reach
+	_swing_half_angle = deg_to_rad(half_angle)
+	_swing_color = color
+	var minimum_dot := cos(_swing_half_angle)
+	var damaged_target := false
 	for candidate in get_tree().get_nodes_in_group(TARGET_GROUP):
 		var target := candidate as Node2D
 		if target.team == team or not target.is_alive():
 			continue
 		var offset := global_position.direction_to(target.global_position)
-		if global_position.distance_to(target.global_position) > attack_reach:
+		if global_position.distance_to(target.global_position) > reach:
 			continue
 		if offset != Vector2.ZERO and facing.dot(offset) < minimum_dot:
 			continue
 		if has_clear_path(target.global_position):
-			target.take_hit(attack_damage, global_position)
-	attacked.emit()
-	return true
+			if target.take_hit(damage, global_position) > 0:
+				damaged_target = true
+	return damaged_target
 
 
 func take_hit(amount: int, attacker_position: Vector2) -> int:
@@ -131,6 +145,6 @@ func _draw() -> void:
 		var outline := Color("#95dfff") if evading else Color("#ffb29f")
 		draw_arc(Vector2.ZERO, 19.0, 0.0, TAU, 24, outline, 3.0, true)
 	if _swing_time > 0.0:
-		var half_angle := deg_to_rad(attack_half_angle)
-		draw_arc(Vector2.ZERO, attack_reach, _swing_direction.angle() - half_angle,
-			_swing_direction.angle() + half_angle, 24, health_color, 4.0, true)
+		var swing_color := health_color if _swing_color.a == 0.0 else _swing_color
+		draw_arc(Vector2.ZERO, _swing_reach, _swing_direction.angle() - _swing_half_angle,
+			_swing_direction.angle() + _swing_half_angle, 24, swing_color, 4.0, true)
