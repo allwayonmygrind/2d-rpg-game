@@ -1,0 +1,54 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_horizontal"]
+size = Vector2(1968, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vertical"]
+size = Vector2(24, 1248)
+
+[node name="Main" type="Node2D"]
+
+[node name="TestWorld" type="Node2D" parent="."]
+
+[node name="Ground" type="Polygon2D" parent="TestWorld"]
+color = Color(0.16, 0.23, 0.27, 1)
+polygon = PackedVector2Array(0, 0, 1920, 0, 1920, 1200, 0, 1200)
+
+[node name="BoundaryOutline" type="Line2D" parent="TestWorld"]
+points = PackedVector2Array(0, 0, 1920, 0, 1920, 1200, 0, 1200)
+closed = true
+width = 6.0
+default_color = Color(0.43, 0.65, 0.68, 1)
+
+[node name="HorizontalGuide" type="Line2D" parent="TestWorld"]
+points = PackedVector2Array(40, 600, 1880, 600)
+width = 2.0
+default_color = Color(0.27, 0.39, 0.43, 1)
+
+[node name="VerticalGuide" type="Line2D" parent="TestWorld"]
+points = PackedVector2Array(960, 40, 960, 1160)
+width = 2.0
+default_color = Color(0.27, 0.39, 0.43, 1)
+
+[node name="Walls" type="StaticBody2D" parent="TestWorld"]
+
+[node name="Top" type="CollisionShape2D" parent="TestWorld/Walls"]
+position = Vector2(960, -12)
+shape = SubResource("RectangleShape2D_horizontal")
+
+[node name="Bottom" type="CollisionShape2D" parent="TestWorld/Walls"]
+position = Vector2(960, 1212)
+shape = SubResource("RectangleShape2D_horizontal")
+
+[node name="Left" type="CollisionShape2D" parent="TestWorld/Walls"]
+position = Vector2(-12, 600)
+shape = SubResource("RectangleShape2D_vertical")
+
+[node name="Right" type="CollisionShape2D" parent="TestWorld/Walls"]
+position = Vector2(1932, 600)
+shape = SubResource("RectangleShape2D_vertical")
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(960, 600)
