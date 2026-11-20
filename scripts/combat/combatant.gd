@@ -2,6 +2,7 @@ extends Node2D
 ## 플레이어와 몬스터가 공유하는 테스트용 근접 공격, 방어, 체력 처리.
 
 const DefenseProfile = preload("res://scripts/combat/defense_profile.gd")
+const Rules = preload("res://scripts/combat/combat_rules.gd")
 const TARGET_GROUP := &"combatants"
 const WORLD_MASK := 1
 
@@ -14,10 +15,10 @@ signal hit_resolved(applied: int, outcome: HitOutcome, hit_position: Vector2)
 
 @export var team: Team = Team.PLAYER
 @export_range(1, 1000) var max_health: int = 100
-@export_range(1, 1000) var attack_damage: int = 20
+@export_range(1, 1000) var attack_damage: int = Rules.BASIC_DAMAGE
 @export_range(1.0, 500.0) var attack_reach: float = 74.0
-@export_range(0.05, 10.0) var attack_interval: float = 0.35
-@export_range(1.0, 180.0) var attack_half_angle: float = 48.0
+@export_range(0.05, 10.0) var attack_interval: float = Rules.BASIC_INTERVAL
+@export_range(1.0, 180.0) var attack_half_angle: float = Rules.BASIC_HALF_ANGLE
 @export var defense_profile: DefenseProfile
 
 var health: int
@@ -81,10 +82,8 @@ func perform_melee_swing(damage: int, reach: float, half_angle: float, color := 
 		var target := candidate as Node2D
 		if target.team == team or not target.is_alive():
 			continue
-		var offset := global_position.direction_to(target.global_position)
-		if global_position.distance_to(target.global_position) > reach:
-			continue
-		if offset != Vector2.ZERO and facing.dot(offset) < minimum_dot:
+		var offset: Vector2 = target.global_position - global_position
+		if not Rules.is_in_melee_arc(offset, facing, reach, minimum_dot):
 			continue
 		if has_clear_path(target.global_position):
 			if target.take_hit(damage, global_position) > 0:
@@ -109,7 +108,7 @@ func take_hit(amount: int, attacker_position: Vector2) -> int:
 		guarded = defense_profile.blocks_hit(guarding, facing, toward_attacker)
 		damage = defense_profile.resolve_damage(amount, guarding, facing, toward_attacker)
 
-	var applied := mini(health, clampi(damage, 0, amount))
+	var applied := Rules.applied_damage(health, amount, damage)
 	health -= applied
 	_hit_flash = 0.12 if applied > 0 else 0.0
 	var outcome := HitOutcome.DAMAGE if applied > 0 else HitOutcome.NO_DAMAGE

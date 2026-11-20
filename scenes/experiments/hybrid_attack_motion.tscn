@@ -1,0 +1,57 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/experiments/hybrid_attack_motion.gd" id="1_motion"]
+
+[sub_resource type="StandardMaterial3D" id="Material_blade"]
+shading_mode = 0
+albedo_color = Color(0.81, 1, 0.95, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_hilt"]
+shading_mode = 0
+albedo_color = Color(1, 0.68, 0.30, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_trail"]
+transparency = 1
+shading_mode = 0
+cull_mode = 2
+albedo_color = Color(0.34, 0.93, 0.84, 0.55)
+
+[sub_resource type="BoxMesh" id="BoxMesh_blade"]
+material = SubResource("Material_blade")
+size = Vector3(0.15, 0.075, 1.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_guard"]
+material = SubResource("Material_hilt")
+size = Vector3(0.35, 0.10, 0.13)
+
+[sub_resource type="BoxMesh" id="BoxMesh_grip"]
+material = SubResource("Material_hilt")
+size = Vector3(0.11, 0.10, 0.29)
+
+[node name="AttackMotion" type="Node3D"]
+visible = false
+position = Vector3(0, 0.84, 0)
+script = ExtResource("1_motion")
+
+[node name="Weapon" type="Node3D" parent="."]
+
+[node name="Blade" type="MeshInstance3D" parent="Weapon"]
+position = Vector3(0, 0, -1.15)
+mesh = SubResource("BoxMesh_blade")
+cast_shadow = 0
+
+[node name="Guard" type="MeshInstance3D" parent="Weapon"]
+position = Vector3(0, 0, -0.62)
+mesh = SubResource("BoxMesh_guard")
+cast_shadow = 0
+
+[node name="Grip" type="MeshInstance3D" parent="Weapon"]
+position = Vector3(0, 0, -0.44)
+mesh = SubResource("BoxMesh_grip")
+cast_shadow = 0
+
+[node name="Trail" type="MeshInstance3D" parent="."]
+visible = false
+position = Vector3(0, -0.02, 0)
+material_override = SubResource("Material_trail")
+cast_shadow = 0
