@@ -43,6 +43,19 @@ toggle_character_panel={
 "events": [Object(InputEventKey,"physical_keycode":75)]
 }
 
+basic_attack={
+"deadzone": 0.2,
+"events": [Object(InputEventMouseButton,"button_index":1)]
+}
+combat_dodge={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":32)]
+}
+combat_guard={
+"deadzone": 0.2,
+"events": [Object(InputEventMouseButton,"button_index":2)]
+}
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

@@ -7,6 +7,7 @@ const CharacterPanel = preload("res://scripts/character_panel.gd")
 
 func _ready() -> void:
 	_character_panel.bind_character($Player.character_state)
+	$TestMonster.target = $Player.combat
 
 
 func _unhandled_input(event: InputEvent) -> void:

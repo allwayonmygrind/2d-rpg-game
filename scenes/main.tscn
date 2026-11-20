@@ -1,8 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/main.gd" id="2_main"]
 [ext_resource type="PackedScene" path="res://scenes/character_panel.tscn" id="3_panel"]
+[ext_resource type="PackedScene" path="res://scenes/test_monster.tscn" id="4_monster"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_horizontal"]
 size = Vector2(1968, 24)
@@ -56,7 +57,19 @@ shape = SubResource("RectangleShape2D_vertical")
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(960, 600)
 
+[node name="TestMonster" parent="." instance=ExtResource("4_monster")]
+position = Vector2(1260, 600)
+
 [node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Controls" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 16.0
+mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+text = "WASD 이동 · 좌클릭 공격 · 우클릭 방어\nSpace 회피 · K 상태창"
 
 [node name="CharacterPanel" parent="HUD" instance=ExtResource("3_panel")]
 visible = false
