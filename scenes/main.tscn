@@ -1,10 +1,11 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/main.gd" id="2_main"]
 [ext_resource type="PackedScene" path="res://scenes/character_panel.tscn" id="3_panel"]
 [ext_resource type="PackedScene" path="res://scenes/test_monster.tscn" id="4_monster"]
 [ext_resource type="Resource" path="res://data/skills/test_training_slash.tres" id="5_training_slash"]
+[ext_resource type="PackedScene" path="res://scenes/skill_panel.tscn" id="6_skill_panel"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_horizontal"]
 size = Vector2(1968, 24)
@@ -71,9 +72,12 @@ mouse_filter = 2
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
-text = "WASD 이동 · 좌클릭 공격 · 우클릭 방어\nSpace 회피 · K 상태창"
+text = "WASD 이동 · 좌클릭 공격 · 우클릭 방어\nSpace 회피 · K 상태창 · J 스킬창"
 
 [node name="CharacterPanel" parent="HUD" instance=ExtResource("3_panel")]
+visible = false
+
+[node name="SkillPanel" parent="HUD" instance=ExtResource("6_skill_panel")]
 visible = false
 
 [node name="TrainingSlashStatus" type="Label" parent="HUD"]

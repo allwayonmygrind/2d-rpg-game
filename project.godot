@@ -42,6 +42,10 @@ toggle_character_panel={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":75)]
 }
+toggle_skill_panel={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":74)]
+}
 
 basic_attack={
 "deadzone": 0.2,

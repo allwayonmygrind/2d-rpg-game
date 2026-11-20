@@ -75,9 +75,11 @@ func _physics_process(delta: float) -> void:
 
 	combat.evading = _dodge_time > 0.0
 	combat.guarding = not combat.evading and Input.is_action_pressed(&"combat_guard")
+	# 스킬 목록을 클릭하거나 스크롤할 때는 누르고 있는 마우스로 공격하지 않는다.
+	var holding_attack := Input.is_action_pressed(&"basic_attack") and get_viewport().gui_get_hovered_control() == null
 	if combat.evading or combat.guarding:
 		_attack_queued = false
-	elif _attack_queued or Input.is_action_pressed(&"basic_attack"):
+	elif _attack_queued or holding_attack:
 		if combat.try_attack():
 			_attack_queued = false
 

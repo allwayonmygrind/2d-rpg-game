@@ -9,6 +9,8 @@ const MAX_INT := 9223372036854775807
 const TEST_SKILL_XP_PER_LEVEL := 10
 const TEST_CATEGORY_XP_PER_RANK := 1000
 
+signal changed
+
 var _owned: Dictionary[StringName, Definition] = {}
 var _skill_xp: Dictionary[StringName, int] = {}
 var _learning_progress: Dictionary[StringName, int] = {}
@@ -23,6 +25,11 @@ func has_skill(skill_id: StringName) -> bool:
 
 func get_skill_definition(skill_id: StringName) -> Definition:
 	return _owned.get(skill_id)
+
+
+## 호출자가 정렬해도 내부 보유 목록은 바뀌지 않는다.
+func get_owned_skill_ids() -> Array[StringName]:
+	return _owned.keys()
 
 
 func get_learning_progress(skill_id: StringName) -> int:
@@ -47,6 +54,7 @@ func try_acquire(definition: Definition, condition_met := false) -> bool:
 	if get_learning_progress(definition.skill_id) < definition.required_learning_progress:
 		return false
 	_owned[definition.skill_id] = definition
+	changed.emit()
 	return true
 
 
@@ -99,6 +107,7 @@ func record_skill_experience(skill_id: StringName, amount: int) -> bool:
 		if not category.is_empty() and not seen_functions.has(category):
 			_add_category_experience(_function_xp, category, amount)
 			seen_functions[category] = true
+	changed.emit()
 	return true
 
 
