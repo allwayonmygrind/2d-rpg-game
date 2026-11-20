@@ -10,7 +10,7 @@ const Player = preload("res://scripts/player.gd")
 
 func _ready() -> void:
 	_character_panel.bind_character(_player.character_state)
-	$TestMonster.target = _player.combat
+	$TestMonster.detection_target = _player.combat
 	_player.training_slash_used.connect(_update_training_slash_status)
 	_update_training_slash_status()
 

@@ -38,6 +38,8 @@ func run_tests() -> void:
 	click(false)
 	await ticks(30)
 	check(swings == 2 and enemy.health == enemy.max_health - combat.attack_damage, "One click hits once in front")
+	# Leave two hits' worth of HP so this test checks both held swings and defeat.
+	enemy.take_hit(enemy.health - 2 * combat.attack_damage, combat.global_position)
 	click(true)
 	await ticks(30)
 	mouse_button(MOUSE_BUTTON_LEFT, false)

@@ -55,6 +55,7 @@ func run_checks() -> void:
 	check(before - enemy.health == player.combat.attack_damage and skills.get_skill_experience(id) == total, "Basic attack works during skill cooldown and gives no skill XP")
 	await ticks(50)
 
+	enemy.take_hit(enemy.health - effect.damage, player.global_position)
 	before = enemy.health
 	press_q()
 	await ticks(2)
