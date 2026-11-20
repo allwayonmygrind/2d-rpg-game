@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat/test_monster.gd" id="1_monster"]
 [ext_resource type="Script" path="res://scripts/combat/combatant.gd" id="2_combat"]
+[ext_resource type="Script" path="res://scripts/combat/hit_feedback.gd" id="3_feedback"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_monster"]
 radius = 17.0
@@ -27,3 +28,6 @@ attack_damage = 18
 attack_reach = 56.0
 attack_interval = 0.8
 attack_half_angle = 55.0
+
+[node name="HitFeedback" type="Node2D" parent="Combat"]
+script = ExtResource("3_feedback")

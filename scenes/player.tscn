@@ -4,6 +4,7 @@
 [ext_resource type="Resource" uid="uid://q6bbah7psflc" path="res://data/default_character.tres" id="2_g2els"]
 [ext_resource type="Script" path="res://scripts/combat/combatant.gd" id="3_combat"]
 [ext_resource type="Script" path="res://scripts/combat/defense_profile.gd" id="4_defense"]
+[ext_resource type="Script" path="res://scripts/combat/hit_feedback.gd" id="5_feedback"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_player"]
 radius = 16.0
@@ -31,3 +32,6 @@ polygon = PackedVector2Array(0, -16, 11, -11, 16, 0, 11, 11, 0, 16, -11, 11, -16
 [node name="Combat" type="Node2D" parent="."]
 script = ExtResource("3_combat")
 defense_profile = SubResource("Resource_test_guard")
+
+[node name="HitFeedback" type="Node2D" parent="Combat"]
+script = ExtResource("5_feedback")

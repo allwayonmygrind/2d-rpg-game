@@ -6,9 +6,11 @@ const TARGET_GROUP := &"combatants"
 const WORLD_MASK := 1
 
 enum Team { PLAYER, MONSTER }
+enum HitOutcome { DAMAGE, GUARDED, EVADED, NO_DAMAGE }
 
 signal defeated
 signal attacked
+signal hit_resolved(applied: int, outcome: HitOutcome, hit_position: Vector2)
 
 @export var team: Team = Team.PLAYER
 @export_range(1, 1000) var max_health: int = 100
@@ -77,17 +79,29 @@ func try_attack() -> bool:
 
 
 func take_hit(amount: int, attacker_position: Vector2) -> int:
-	if not is_alive() or evading or amount <= 0:
+	if not is_alive() or amount < 0:
+		return 0
+	if amount == 0:
+		hit_resolved.emit(0, HitOutcome.NO_DAMAGE, global_position)
+		return 0
+	if evading:
+		hit_resolved.emit(0, HitOutcome.EVADED, global_position)
 		return 0
 
 	var damage := amount
+	var guarded := false
 	if defense_profile != null:
 		var toward_attacker := global_position.direction_to(attacker_position)
+		guarded = defense_profile.blocks_hit(guarding, facing, toward_attacker)
 		damage = defense_profile.resolve_damage(amount, guarding, facing, toward_attacker)
 
 	var applied := mini(health, clampi(damage, 0, amount))
 	health -= applied
 	_hit_flash = 0.12 if applied > 0 else 0.0
+	var outcome := HitOutcome.DAMAGE if applied > 0 else HitOutcome.NO_DAMAGE
+	if guarded:
+		outcome = HitOutcome.GUARDED
+	hit_resolved.emit(applied, outcome, global_position)
 	if health == 0:
 		defeated.emit()
 	return applied
