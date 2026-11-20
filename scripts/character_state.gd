@@ -2,9 +2,13 @@ extends RefCounted
 ## 캐릭터 한 명의 실행 중 상태. 캐릭터마다 새 인스턴스를 만든다.
 
 const Definition = preload("res://data/character_definition.gd")
+const CharacterSkills = preload("res://scripts/skills/character_skills.gd")
 const MAX_INT: int = 9223372036854775807
 
 enum Source { BASE, LEVEL_INVESTMENT, TRAINING, PERMANENT_REWARD, TEMPORARY_MODIFIER }
+
+## 캐릭터에 귀속되는 스킬 성장 상태. 전투 중 체력이나 부활과 독립적이다.
+var skills := CharacterSkills.new()
 
 var level: int = 1:
 	set(value):

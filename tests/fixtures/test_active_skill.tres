@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://data/skills/skill_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://data/skills/skill_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Resource_effect"]
+script = ExtResource("2_effect")
+effect_id = &"test_active_effect"
+
+[resource]
+script = ExtResource("1_definition")
+skill_id = &"test_active"
+display_name = "테스트 액티브"
+field = &"test_field"
+subfield = &"test_subfield"
+functions = Array[StringName]([&"test_field", &"test_support", &"test_support"])
+effects = Array[ExtResource("2_effect")]([SubResource("Resource_effect")])
+required_learning_progress = 5
+acquisition_condition_id = &"test_active_condition"
