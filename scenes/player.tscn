@@ -1,19 +1,22 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://cy31rr2h5jkps"]
 
-[ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
+[ext_resource type="Script" uid="uid://butk6u017ni6x" path="res://scripts/player.gd" id="1_player"]
+[ext_resource type="Resource" uid="uid://q6bbah7psflc" path="res://data/default_character.tres" id="2_g2els"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_player"]
 radius = 16.0
 
-[node name="Player" type="CharacterBody2D"]
+[node name="Player" type="CharacterBody2D" unique_id=81329599]
+position = Vector2(1, 0)
 motion_mode = 1
 script = ExtResource("1_player")
+character_definition = ExtResource("2_g2els")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1288954930]
 shape = SubResource("CircleShape2D_player")
 
-[node name="Body" type="Polygon2D" parent="."]
+[node name="Body" type="Polygon2D" parent="." unique_id=1781228988]
 color = Color(0.98, 0.76, 0.34, 1)
 polygon = PackedVector2Array(0, -16, 11, -11, 16, 0, 11, 11, 0, 16, -11, 11, -16, 0, -11, -11)
 
-[node name="Camera2D" type="Camera2D" parent="."]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=453834057]
