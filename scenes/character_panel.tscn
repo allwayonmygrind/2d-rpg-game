@@ -1,0 +1,164 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_panel.gd" id="1_panel"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 20.0
+content_margin_top = 16.0
+content_margin_right = 20.0
+content_margin_bottom = 16.0
+bg_color = Color(0.071, 0.102, 0.118, 0.98)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.65, 0.51, 0.31, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[node name="CharacterPanel" type="PanelContainer"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -384.0
+offset_top = 24.0
+offset_right = -24.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+script = ExtResource("1_panel")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="Title" type="Label" parent="Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.80, 0.51, 1)
+theme_override_font_sizes/font_size = 22
+text = "캐릭터 상태"
+
+[node name="Progress" type="GridContainer" parent="Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 3
+columns = 2
+
+[node name="Level" type="Label" parent="Content/Progress"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "레벨"
+
+[node name="LevelValue" type="Label" parent="Content/Progress"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "—"
+horizontal_alignment = 2
+
+[node name="Experience" type="Label" parent="Content/Progress"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "현재 경험치"
+
+[node name="ExperienceValue" type="Label" parent="Content/Progress"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "—"
+horizontal_alignment = 2
+
+[node name="UnspentPoints" type="Label" parent="Content/Progress"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "미사용 능력치 포인트"
+
+[node name="UnspentPointsValue" type="Label" parent="Content/Progress"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "—"
+horizontal_alignment = 2
+
+[node name="Divider" type="HSeparator" parent="Content"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Stats" type="GridContainer" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 3
+columns = 2
+
+[node name="STR" type="Label" parent="Content/Stats"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "근력 (STR)"
+
+[node name="STRValue" type="Label" parent="Content/Stats"]
+layout_mode = 2
+text = "—"
+horizontal_alignment = 2
+
+[node name="DEX" type="Label" parent="Content/Stats"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "민첩 (DEX)"
+
+[node name="DEXValue" type="Label" parent="Content/Stats"]
+layout_mode = 2
+text = "—"
+horizontal_alignment = 2
+
+[node name="CON" type="Label" parent="Content/Stats"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "체질 (CON)"
+
+[node name="CONValue" type="Label" parent="Content/Stats"]
+layout_mode = 2
+text = "—"
+horizontal_alignment = 2
+
+[node name="INT" type="Label" parent="Content/Stats"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "지능 (INT)"
+
+[node name="INTValue" type="Label" parent="Content/Stats"]
+layout_mode = 2
+text = "—"
+horizontal_alignment = 2
+
+[node name="WIL" type="Label" parent="Content/Stats"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "정신력 (WIL)"
+
+[node name="WILValue" type="Label" parent="Content/Stats"]
+layout_mode = 2
+text = "—"
+horizontal_alignment = 2
+
+[node name="PER" type="Label" parent="Content/Stats"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "감각 (PER)"
+
+[node name="PERValue" type="Label" parent="Content/Stats"]
+layout_mode = 2
+text = "—"
+horizontal_alignment = 2
+
+[node name="LUCK" type="Label" parent="Content/Stats"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "행운 (LUCK)"
+
+[node name="LUCKValue" type="Label" parent="Content/Stats"]
+layout_mode = 2
+text = "—"
+horizontal_alignment = 2
