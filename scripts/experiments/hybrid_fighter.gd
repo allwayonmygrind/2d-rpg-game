@@ -1,0 +1,51 @@
+extends RefCounted
+## 3D 실험의 플레이어와 몬스터가 공유하는 좌표계 독립 피격 상태.
+
+const Rules = preload("res://scripts/combat/combat_rules.gd")
+const DefenseProfile = preload("res://scripts/combat/defense_profile.gd")
+
+enum Outcome { DAMAGE, GUARDED, EVADED }
+
+signal hit_resolved(applied: int, outcome: Outcome)
+signal defeated
+
+var max_health: int
+var health: int
+var facing := Vector2(0, -1)
+var guarding := false
+var evading := false
+var defense: DefenseProfile
+
+
+func _init(capacity: int, profile: DefenseProfile = null) -> void:
+	max_health = capacity
+	health = capacity
+	defense = profile
+
+
+func is_alive() -> bool:
+	return health > 0
+
+
+func take_hit(amount: int, toward_attacker: Vector2) -> void:
+	if not is_alive() or amount <= 0:
+		return
+	if evading:
+		hit_resolved.emit(0, Outcome.EVADED)
+		return
+	var adjusted := amount
+	var outcome := Outcome.DAMAGE
+	if defense != null and defense.blocks_hit(guarding, facing, toward_attacker):
+		adjusted = defense.resolve_damage(amount, guarding, facing, toward_attacker)
+		outcome = Outcome.GUARDED
+	var applied := Rules.applied_damage(health, amount, adjusted)
+	health -= applied
+	hit_resolved.emit(applied, outcome)
+	if not is_alive():
+		defeated.emit()
+
+
+func restore() -> void:
+	health = max_health
+	guarding = false
+	evading = false

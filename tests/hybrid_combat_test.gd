@@ -3,6 +3,7 @@ extends SceneTree
 const Experiment = preload("res://scenes/experiments/hybrid_combat.tscn")
 const HybridCombat = preload("res://scripts/experiments/hybrid_combat.gd")
 const Rules = preload("res://scripts/combat/combat_rules.gd")
+const Monster = preload("res://scripts/experiments/hybrid_monster.gd")
 
 var failures := 0
 
@@ -16,7 +17,8 @@ func run_tests() -> void:
 	root.add_child(world)
 	var actor := world.actor
 	var camera := world.camera
-	var monster := world.get_node("Monster") as StaticBody3D
+	var monster := world.get_node("Monster") as Monster
+	monster.set_physics_process(false)
 	var feedback := world.get_node("HUD/HitText")
 	var status := world.get_node("HUD/Controls/CombatStatus") as Label
 	var motion := actor.get_node("AttackMotion") as Node3D
@@ -47,9 +49,9 @@ func run_tests() -> void:
 	check(camera_pitch(camera, actor) < 41.0, "V still reaches the shallow comparison angle")
 	press_v()
 	await ticks(3)
-	check(weapon.rotation.y < starting_pose and world.monster_health == 100, "Windup turns the blade before impact")
+	check(weapon.rotation.y < starting_pose and monster.fighter.health == monster.fighter.max_health, "Windup turns the blade before impact")
 	await ticks(6)
-	check(world.monster_health == 100 and status.text.contains("빗나감"), "Clicking away from the monster misses")
+	check(monster.fighter.health == monster.fighter.max_health and status.text.contains("빗나감"), "Clicking away from the monster misses")
 	check(feedback.get_child_count() == 0, "Miss generates no damage label")
 	check(trail.visible and weapon.rotation.y > starting_pose, "Blade sweeps forward with an active trail")
 	await ticks(4)
@@ -59,14 +61,14 @@ func run_tests() -> void:
 	click(camera.unproject_position(monster.global_position + HybridCombat.HIT_HEIGHT))
 	await ticks(2)
 	check(motion.visible and not is_equal_approx(motion.rotation.y, first_yaw), "Next attack follows the new aim")
-	check(world.monster_health == 100 and feedback.get_child_count() == 0, "Aimed attack causes no damage before the swing")
+	check(monster.fighter.health == monster.fighter.max_health and feedback.get_child_count() == 0, "Aimed attack causes no damage before the swing")
 	click(aim_left)
 	await ticks(9)
-	check(world.monster_health == 100 - Rules.BASIC_DAMAGE and status.text.contains("적중"), "Clicking toward the monster applies damage")
+	check(monster.fighter.health == monster.fighter.max_health - Rules.BASIC_DAMAGE and status.text.contains("적중"), "Clicking toward the monster applies damage")
 	check(feedback.get_child_count() == 1 and (feedback.get_child(0) as Label).text == str(Rules.BASIC_DAMAGE), "Hit shows the actual HP loss")
 	click(camera.unproject_position(monster.global_position + HybridCombat.HIT_HEIGHT))
 	await ticks(2)
-	check(world.monster_health == 100 - Rules.BASIC_DAMAGE, "Shared attack interval prevents rapid damage")
+	check(monster.fighter.health == monster.fighter.max_health - Rules.BASIC_DAMAGE, "Shared attack interval prevents rapid damage")
 
 	await ticks(25)
 	actor.global_position = Vector3(0, 0.02, 1.05)
@@ -74,16 +76,16 @@ func run_tests() -> void:
 	await ticks(3)
 	click(camera.unproject_position(monster.global_position + HybridCombat.HIT_HEIGHT))
 	await ticks(11)
-	check(world.monster_health == 100 - Rules.BASIC_DAMAGE and status.text.contains("엄폐"), "Wall blocks an in-range hit")
+	check(monster.fighter.health == monster.fighter.max_health - Rules.BASIC_DAMAGE and status.text.contains("엄폐"), "Wall blocks an in-range hit")
 
 	await ticks(25)
-	world.monster_health = 7
+	monster.fighter.health = 7
 	monster.global_position = Vector3(1.7, 0, 1.05)
 	await ticks(2)
 	click(camera.unproject_position(monster.global_position + HybridCombat.HIT_HEIGHT))
 	await ticks(11)
 	var last_popup := feedback.get_child(feedback.get_child_count() - 1) as Label
-	check(world.monster_health == 0 and last_popup.text == "7", "Lethal hit shows only remaining HP")
+	check(monster.fighter.health == 0 and last_popup.text == "7", "Lethal hit shows only remaining HP")
 	check(not monster.visible and (monster.get_node("Collision") as CollisionShape3D).disabled, "Defeated target is removed from view and collision")
 
 	await ticks(25)

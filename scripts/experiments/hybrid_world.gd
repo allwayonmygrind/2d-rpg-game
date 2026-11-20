@@ -37,8 +37,12 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var direction := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-	actor.velocity.x = direction.x * MOVE_SPEED
-	actor.velocity.z = direction.y * MOVE_SPEED
+	_move_actor(direction * MOVE_SPEED, delta)
+
+
+func _move_actor(horizontal_velocity: Vector2, delta: float) -> void:
+	actor.velocity.x = horizontal_velocity.x
+	actor.velocity.z = horizontal_velocity.y
 	actor.velocity.y -= 12.0 * delta
 	actor.move_and_slide()
 	_follow_actor()

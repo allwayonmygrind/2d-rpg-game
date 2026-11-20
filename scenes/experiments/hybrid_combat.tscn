@@ -1,9 +1,10 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_world.tscn" id="1_world"]
 [ext_resource type="Script" path="res://scripts/experiments/hybrid_combat.gd" id="2_combat"]
 [ext_resource type="Script" path="res://scripts/combat/floating_hit_text.gd" id="3_feedback"]
 [ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_attack_motion.tscn" id="4_motion"]
+[ext_resource type="Script" path="res://scripts/experiments/hybrid_monster.gd" id="5_monster"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_monster"]
 radius = 0.29
@@ -18,13 +19,22 @@ material = SubResource("Material_aim")
 radius = 0.07
 height = 0.14
 
+[sub_resource type="StandardMaterial3D" id="Material_guard"]
+shading_mode = 0
+albedo_color = Color(0.33, 0.74, 1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_guard"]
+material = SubResource("Material_guard")
+size = Vector3(0.64, 0.66, 0.09)
+
 [node name="HybridCombat" instance=ExtResource("1_world")]
 script = ExtResource("2_combat")
 
-[node name="Monster" type="StaticBody3D" parent="." index="8"]
+[node name="Monster" type="CharacterBody3D" parent="." index="8"]
 position = Vector3(1.25, 0, 1.1)
 collision_layer = 2
-collision_mask = 0
+collision_mask = 1
+script = ExtResource("5_monster")
 
 [node name="Collision" type="CollisionShape3D" parent="Monster"]
 position = Vector3(0, 0.6, 0)
@@ -35,6 +45,11 @@ mesh = SubResource("SphereMesh_aim")
 cast_shadow = 0
 
 [node name="AttackMotion" parent="Actor" index="2" instance=ExtResource("4_motion")]
+
+[node name="GuardMarker" type="MeshInstance3D" parent="." index="10"]
+visible = false
+mesh = SubResource("BoxMesh_guard")
+cast_shadow = 0
 
 [node name="CombatStatus" type="Label" parent="HUD/Controls" index="2"]
 theme_override_colors/font_color = Color(1, 0.73, 0.68, 1)
