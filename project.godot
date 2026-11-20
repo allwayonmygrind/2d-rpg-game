@@ -64,6 +64,11 @@ training_slash={
 "events": [Object(InputEventKey,"physical_keycode":81)]
 }
 
+train_skill={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":69)]
+}
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

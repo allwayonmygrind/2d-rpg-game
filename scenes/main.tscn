@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/main.gd" id="2_main"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/test_monster.tscn" id="4_monster"]
 [ext_resource type="Resource" path="res://data/skills/test_training_slash.tres" id="5_training_slash"]
 [ext_resource type="PackedScene" path="res://scenes/skill_panel.tscn" id="6_skill_panel"]
+[ext_resource type="PackedScene" path="res://scenes/training_station.tscn" id="7_station"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_horizontal"]
 size = Vector2(1968, 24)
@@ -62,6 +63,10 @@ training_slash = ExtResource("5_training_slash")
 
 [node name="TestMonster" parent="." instance=ExtResource("4_monster")]
 position = Vector2(1260, 600)
+
+[node name="TrainingStation" parent="." instance=ExtResource("7_station")]
+position = Vector2(790, 600)
+skill = ExtResource("5_training_slash")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

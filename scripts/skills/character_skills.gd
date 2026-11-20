@@ -43,6 +43,7 @@ func add_learning_progress(definition: Definition, amount: int, condition_met :=
 	if has_skill(id) or (not definition.allows_partial_learning and not _can_meet_condition(definition, condition_met)):
 		return false
 	_learning_progress[id] = _add_without_overflow(get_learning_progress(id), amount)
+	changed.emit()
 	return true
 
 

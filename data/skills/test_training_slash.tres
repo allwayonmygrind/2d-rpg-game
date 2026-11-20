@@ -18,6 +18,7 @@ hit_xp = 5
 script = ExtResource("1_definition")
 skill_id = &"test_training_slash"
 display_name = "훈련 베기"
+required_learning_progress = 3
 field = &"test_swordsmanship"
 subfield = &"test_melee_slash"
 functions = Array[StringName]([&"test_combat"])

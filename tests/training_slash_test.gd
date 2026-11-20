@@ -25,7 +25,10 @@ func run_checks() -> void:
 	var effect := definition.effects[0] as MeleeSkillEffect
 	var skills := player.character_state.skills
 	var id := definition.skill_id
-	check(skills.has_skill(id) and label.text.contains("Lv.1") and label.text.contains("XP 0"), "Learned at test-world start and displayed")
+	var station := main.get_node("TrainingStation")
+	for step in range(definition.required_learning_progress):
+		station.train(skills, station.global_position)
+	check(skills.has_skill(id) and label.text.contains("Lv.1") and label.text.contains("XP 0"), "Learning unlocks skill and updates HUD")
 	await ticks(2)
 
 	var aim := player.combat.facing

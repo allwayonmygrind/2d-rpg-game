@@ -25,6 +25,9 @@ func run_checks() -> void:
 	var mastery := panel.get_node("%Mastery") as Label
 	var skills := player.character_state.skills
 	var training := player.training_slash
+	var station := main.get_node("TrainingStation")
+	for step in range(training.required_learning_progress):
+		station.train(skills, station.global_position)
 
 	check(not panel.visible and not character_panel.visible, "Both panels start closed")
 	tap(KEY_J)

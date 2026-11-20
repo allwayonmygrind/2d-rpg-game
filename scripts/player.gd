@@ -6,8 +6,6 @@ const Combatant = preload("res://scripts/combat/combatant.gd")
 const SkillDefinitionData = preload("res://data/skills/skill_definition.gd")
 const MeleeSkillEffect = preload("res://data/skills/melee_skill_effect.gd")
 
-signal training_slash_used
-
 # 테스트 월드용 회피 및 부활 설정.
 const DODGE_SPEED := 490.0
 const DODGE_DURATION := 0.19
@@ -35,8 +33,6 @@ var _training_slash_cooldown := 0.0
 
 func _ready() -> void:
 	character_state = CharacterState.new(character_definition)
-	if training_slash != null:
-		character_state.skills.try_acquire(training_slash)
 	_spawn_position = global_position
 	combat.defeated.connect(_on_defeated)
 
@@ -114,5 +110,4 @@ func _apply_training_slash(definition: SkillDefinitionData, _level: int) -> bool
 	var hit := combat.perform_melee_swing(melee.damage, melee.reach, melee.half_angle, Color("#9cdcff"))
 	var experience := melee.hit_xp if hit else melee.practice_xp
 	character_state.skills.record_skill_experience(definition.skill_id, experience)
-	training_slash_used.emit()
 	return true

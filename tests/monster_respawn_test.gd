@@ -21,6 +21,9 @@ func run_checks() -> void:
 	var home := monster.global_position
 	var definition := player.training_slash
 	var skills := player.character_state.skills
+	var station := world.get_node("TrainingStation")
+	for step in range(definition.required_learning_progress):
+		station.train(skills, station.global_position)
 	skills.record_skill_experience(definition.skill_id, 12)
 
 	check(combat.max_health == 300 and combat.health == 300, "Only test monster starts with 300 HP")

@@ -1,0 +1,26 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/training_station.gd" id="1_station"]
+
+[node name="TrainingStation" type="Node2D"]
+script = ExtResource("1_station")
+
+[node name="Base" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-25, -10, 25, -10, 25, 15, -25, 15)
+color = Color(0.31, 0.23, 0.16, 1)
+
+[node name="TrainingPost" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-18, -25, 18, -25, 18, 4, -18, 4)
+color = Color(0.83, 0.62, 0.36, 1)
+
+[node name="Prompt" type="Label" parent="."]
+visible = false
+offset_left = -110.0
+offset_top = -70.0
+offset_right = 110.0
+offset_bottom = -38.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.64, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.10, 0.12, 1)
+theme_override_constants/outline_size = 5
+horizontal_alignment = 1
