@@ -8,7 +8,6 @@ const PAGE_SIZE := 100
 const CARD_MIN_WIDTH := 178.0
 const CARD_MAX_WIDTH := 200.0
 const SCROLLBAR_SPACE := 16.0
-const DETAIL_MAX_HEIGHT := 430.0
 
 var _masteries: Masteries
 var _matches: Array[Definition] = []
@@ -19,13 +18,13 @@ var _selected_id := &""
 @onready var _search: LineEdit = %Search
 @onready var _category: OptionButton = %Category
 @onready var _grid: GridContainer = %Cards
-@onready var _card_area: Control = %CardArea
 @onready var _card_scroll: ScrollContainer = %CardScroll
 @onready var _previous: Button = %Previous
 @onready var _next: Button = %Next
 @onready var _page_status: Label = %Status
 @onready var _detail_scroll: ScrollContainer = %DetailScroll
-@onready var _detail: PanelContainer = %DetailPane
+@onready var _empty_hint: Label = %EmptyHint
+@onready var _clear_selection_button: Button = %Close
 @onready var _title: Label = %DetailTitle
 @onready var _detail_category: Label = %DetailCategory
 @onready var _level: Label = %DetailLevel
@@ -38,8 +37,8 @@ var _selected_id := &""
 
 
 func _ready() -> void:
-	%Close.pressed.connect(_close_details)
-	_card_area.resized.connect(_layout_cards)
+	_clear_selection_button.pressed.connect(_clear_selection)
+	_card_scroll.resized.connect(_layout_cards)
 	get_window().size_changed.connect(_layout_cards)
 
 
@@ -86,7 +85,7 @@ func _render_page() -> void:
 		_grid.add_child(card)
 		_cards[id] = card
 	if not _cards.has(_selected_id):
-		_close_details()
+		_clear_selection()
 	_card_scroll.scroll_vertical = 0
 	_previous.disabled = _page == 0
 	_next.disabled = end == _matches.size()
@@ -96,7 +95,7 @@ func _render_page() -> void:
 
 
 func _layout_cards() -> void:
-	var width := _card_area.size.x
+	var width := _card_scroll.size.x
 	if width <= SCROLLBAR_SPACE:
 		return
 	var gap := _grid.get_theme_constant("h_separation")
@@ -106,11 +105,6 @@ func _layout_cards() -> void:
 	var card_width := minf(CARD_MAX_WIDTH, floorf((usable - gap * (columns - 1)) / columns))
 	for card: Button in _cards.values():
 		card.custom_minimum_size.x = card_width
-
-	# 다른 카드를 클릭할 왼쪽 영역과 목록 스크롤바를 남겨 둔다.
-	_detail.offset_right = -SCROLLBAR_SPACE
-	_detail.offset_left = _detail.offset_right - minf(350.0, usable * 0.52)
-	_detail.offset_bottom = minf(0.0, DETAIL_MAX_HEIGHT - _card_area.size.y)
 
 
 func _refresh_visible_cards() -> void:
@@ -142,11 +136,15 @@ func _select_card(id: StringName) -> void:
 	_show_details()
 
 
-func _close_details() -> void:
+func _clear_selection() -> void:
 	if _cards.has(_selected_id):
 		_cards[_selected_id].set_pressed_no_signal(false)
 	_selected_id = &""
-	_detail.hide()
+	_title.text = "숙련도 상세"
+	_title.tooltip_text = ""
+	_clear_selection_button.hide()
+	_detail_scroll.hide()
+	_empty_hint.show()
 
 
 func _xp_into_level(id: StringName, level: int, requirement: int) -> int:
@@ -178,4 +176,6 @@ func _show_details() -> void:
 		var xp_into_level := _xp_into_level(_selected_id, level, requirement)
 		_progress.value = float(xp_into_level) / float(requirement)
 		_progress_xp.text = "%d / %d XP" % [xp_into_level, requirement]
-	_detail.show()
+	_empty_hint.hide()
+	_detail_scroll.show()
+	_clear_selection_button.show()

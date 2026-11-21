@@ -103,13 +103,15 @@ func check_large_catalog() -> void:
 	var grid := panel.get_node("%Cards") as GridContainer
 	var next := panel.get_node("%Next") as Button
 	var detail := panel.get_node("%DetailPane") as Control
+	var empty_hint := panel.get_node("%EmptyHint") as Label
 	check(grid.get_child_count() == 100 and grid.get_child(0).get_meta("mastery_id") == &"bulk_0",
 		"Only one page of the 12,000-entry catalog is created")
+	check(detail.visible and empty_hint.visible, "The detail area starts with a selection hint")
 	(grid.get_child(0) as Button).pressed.emit()
-	check(detail.visible, "Selecting opens the detail")
+	check(detail.visible and not empty_hint.visible, "Selecting fills the fixed detail area")
 	next.pressed.emit()
-	check(grid.get_child_count() == 100 and grid.get_child(0).get_meta("mastery_id") == &"bulk_100" and not detail.visible,
-		"Pagination remains bounded and closes a detail that left the page")
+	check(grid.get_child_count() == 100 and grid.get_child(0).get_meta("mastery_id") == &"bulk_100" and detail.visible and empty_hint.visible,
+		"Pagination remains bounded and clears a selection that left the page")
 	var selected := grid.get_child(0) as Button
 	selected.pressed.emit()
 	check(data.award_action({&"bulk_100": Model.MAX_XP}), "Award the largest representable total")
@@ -124,10 +126,12 @@ func check_large_catalog() -> void:
 	scroll.scroll_vertical = 120
 	tabs.current_tab = 0
 	tabs.current_tab = 3
-	check(scroll.scroll_vertical == 120 and detail.visible and selected.button_pressed,
+	check(scroll.scroll_vertical == 120 and detail.visible and not empty_hint.visible and selected.button_pressed,
 		"Switching tabs preserves page, selection, detail and scroll")
+	var page_range := (panel.get_node("%Status") as Label).text
 	(panel.get_node("%Close") as Button).pressed.emit()
-	check(scroll.scroll_vertical == 120 and not detail.visible, "Closing the detail leaves the card scroll intact")
+	check(scroll.scroll_vertical == 120 and detail.visible and empty_hint.visible and not selected.button_pressed and
+		(panel.get_node("%Status") as Label).text == page_range, "Clearing selection keeps the current page, scroll, and detail area")
 	var search := panel.get_node("%Search") as LineEdit
 	search.text = "bulk_100"
 	search.text_changed.emit(search.text)
@@ -135,7 +139,7 @@ func check_large_catalog() -> void:
 		"Filtering resets to first page with matching cards")
 	search.text = "no match"
 	search.text_changed.emit(search.text)
-	check(grid.get_child_count() == 0 and not detail.visible and next.disabled, "No results clears details and disables paging")
+	check(grid.get_child_count() == 0 and detail.visible and empty_hint.visible and next.disabled, "No results clears details and disables paging")
 	catalog.xp_per_level = 0
 	search.text = "bulk_100"
 	search.text_changed.emit(search.text)
@@ -160,6 +164,7 @@ func check_ui_and_respawn() -> void:
 	var search := panel.get_node("%Search") as LineEdit
 	var filter := panel.get_node("%Category") as OptionButton
 	var detail := panel.get_node("%DetailPane") as Control
+	var empty_hint := panel.get_node("%EmptyHint") as Label
 	var title := panel.get_node("%DetailTitle") as Label
 	var motion := world.actor.get_node("AttackMotion") as Node3D
 	key(KEY_TAB)
@@ -177,15 +182,22 @@ func check_ui_and_respawn() -> void:
 	var another := grid.get_child(1) as Button
 	click_control(first)
 	await process_frame
-	check(detail.is_visible_in_tree() and title.text == "벌목" and detail.size.y <= 430.0 and
-		not detail.get_global_rect().has_point(another.get_global_rect().get_center()),
-		"Detail overlays only part of the grid")
+	var card_scroll := panel.get_node("%CardScroll") as ScrollContainer
+	var detail_rect := detail.get_global_rect()
+	var divider := panel.get_node("Columns/ColumnDivider") as ColorRect
+	check(detail.is_visible_in_tree() and title.text == "벌목" and divider.size.x == 1.0 and
+		card_scroll.get_global_rect().end.x <= divider.get_global_rect().position.x and
+		detail_rect.position.x >= divider.get_global_rect().end.x and
+		absf(detail.size.x / (detail.size.x + card_scroll.size.x) - 0.35) < 0.01,
+		"The desktop browser and detail form fixed 65/35 columns with a divider")
 	click_control(another)
 	await process_frame
 	check(detail.is_visible_in_tree() and title.text == "채광" and another.button_pressed and not first.button_pressed,
-		"A background card immediately replaces the already-open detail")
+		"Another card immediately updates the fixed detail panel")
 	click_control(panel.get_node("%Close"))
-	check(not detail.visible and grid.get_child_count() == 6, "Close only hides the floating detail")
+	await process_frame
+	check(detail.is_visible_in_tree() and detail.get_global_rect() == detail_rect and empty_hint.is_visible_in_tree() and
+		not another.button_pressed and grid.get_child_count() == 6, "Clear keeps the panel and cards in place and restores the hint")
 	filter.select(2)
 	filter.item_selected.emit(2)
 	check(grid.get_child_count() == 3 and grid.get_child(0).get_meta("mastery_id") == &"combat", "Category filter shows combat entries")
@@ -209,11 +221,11 @@ func check_ui_and_respawn() -> void:
 	root.size = Vector2i(640, 360)
 	await process_frame
 	await process_frame
-	var card_area := panel.get_node("%CardArea") as Control
 	var detail_scroll := panel.get_node("%DetailScroll") as ScrollContainer
 	var close := panel.get_node("%Close") as Button
 	check(root.get_visible_rect().encloses(menu.get_global_rect()) and grid.columns < fhd_columns and
-		card_area.get_global_rect().encloses(detail.get_global_rect()) and card_area.get_global_rect().encloses(close.get_global_rect()) and
+		panel.get_global_rect().encloses(detail.get_global_rect()) and detail.get_global_rect().encloses(close.get_global_rect()) and
+		not card_scroll.get_global_rect().intersects(detail.get_global_rect()) and
 		detail_scroll.get_v_scroll_bar().visible and not tabs.get_node("Inventory").is_visible_in_tree(),
 		"Compact view uses fewer columns and keeps the close button visible with detail scrolling")
 	check(search.text == "검술" and filter.selected == 2 and card.button_pressed and title.text == "검술",
@@ -224,7 +236,7 @@ func check_ui_and_respawn() -> void:
 	check(not motion.visible and world.gathering.target == null, "A click held over the detail cannot attack or gather")
 	mouse(close.get_global_rect().get_center(), false)
 	Input.action_release(&"basic_attack")
-	check(not detail.visible and search.text == "검술" and filter.selected == 2, "Close keeps search and filter")
+	check(detail.visible and empty_hint.visible and search.text == "검술" and filter.selected == 2, "Clear keeps search and filter")
 	search.grab_focus()
 	key(KEY_ESCAPE)
 	check(not menu.visible, "Escape closes the entire menu from the focused mastery tab")
