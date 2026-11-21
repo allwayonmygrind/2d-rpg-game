@@ -70,20 +70,23 @@ func _ready() -> void:
 	gathering.gathered.connect(_hud.show_pickup.unbind(1))
 	gathering.harvest_completed.connect(_award_harvest_mastery)
 	gathering.payout_failed.connect(_hud.show_pickup_failure)
-	_hud.show_gathering_mode(gathering_settings.mode)
-	_hud.gathering_mode_requested.connect(_toggle_gathering_mode)
+	_hud.escape_menu.show_gathering_mode(gathering_settings.mode, true)
+	_hud.escape_menu.mode_requested.connect(_set_gathering_mode)
+	_hud.escape_menu.save_requested.connect(_queue_save_command)
+	_hud.escape_menu.set_save_available(connect_test_regions)
 	if connect_test_regions:
 		_regions.build($Terrain)
 		_regions.region_changed.connect(_hud.show_region)
 		_regions.update_player_position(actor.global_position)
 		_hud.show_save_status()
 	_player_input.configure(player_fighter, character_state.skills, TRAINING_SLASH.skill_id,
-		_hud.is_over_panel, _hud.is_editing_menu_text)
+		_hud.is_over_panel, _hud.is_editing_menu_text, _hud.blocks_gameplay)
 	_combat = PlayerCombat.new(actor, camera, _monster, player_fighter,
 		character_state.skills, $Actor/AttackMotion, TRAINING_SLASH)
 	_combat.result_changed.connect(_hud.refresh_health)
 	_combat.melee_impact.connect(gathering.harvest_impact.bind(_gathering_sites))
 	_combat.sword_hit_completed.connect(_award_combat_mastery)
+	_hud.escape_menu.visibility_changed.connect(_on_escape_menu_visibility_changed)
 	player_fighter.defeated.connect(_on_player_defeated)
 
 
@@ -117,7 +120,8 @@ func _physics_process(delta: float) -> void:
 	_move_actor(_combat.horizontal_velocity(direction, MOVE_SPEED), delta)
 	if connect_test_regions:
 		_regions.update_player_position(actor.global_position)
-	_update_interaction(delta, gathering_interrupted or _combat.blocks_gathering())
+	if not _hud.blocks_gameplay():
+		_update_interaction(delta, gathering_interrupted or _combat.blocks_gathering())
 	_player_input.interaction_requested = false
 	_player_input.interaction_released = false
 
@@ -155,11 +159,23 @@ func _update_interaction(delta: float, interrupted: bool) -> void:
 		site.show_prompt(site == shown, site == gathering.target)
 
 
-func _toggle_gathering_mode() -> void:
+func _set_gathering_mode(next_mode: GatheringSettings.Mode) -> void:
 	gathering.stop()
-	var next_mode := GatheringSettings.Mode.HOLD if gathering_settings.mode == GatheringSettings.Mode.TOGGLE else GatheringSettings.Mode.TOGGLE
 	var saved := gathering_settings.set_mode(next_mode)
-	_hud.show_gathering_mode(gathering_settings.mode, saved)
+	_hud.escape_menu.show_gathering_mode(gathering_settings.mode, saved)
+
+
+func _on_escape_menu_visibility_changed() -> void:
+	if _hud.blocks_gameplay():
+		_player_input.suspend_gameplay()
+		gathering.stop()
+		_combat.cancel_actions()
+		_hide_interaction_prompts()
+
+
+func _queue_save_command(load_requested: bool) -> void:
+	if connect_test_regions:
+		_save_command = SaveCommand.LOAD if load_requested else SaveCommand.SAVE
 
 
 func _hide_interaction_prompts() -> void:
@@ -199,10 +215,11 @@ func _relocate_and_refresh(position: Vector3) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if connect_test_regions and event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_F9 or event.physical_keycode == KEY_F10:
-			_save_command = SaveCommand.SAVE if event.physical_keycode == KEY_F9 else SaveCommand.LOAD
+			_queue_save_command(event.physical_keycode == KEY_F10)
 			get_viewport().set_input_as_handled()
 			return
-	super._unhandled_key_input(event)
+	if not _hud.blocks_gameplay():
+		super._unhandled_key_input(event)
 
 
 func save_game() -> bool:

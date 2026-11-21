@@ -24,32 +24,35 @@ var interaction_released := false
 var _gathering_interrupt := false
 
 var _attack_pressed_on_panel := false
+var _guard_pressed_in_menu := false
 var _fighter: Fighter
 var _skills: Skills
 var _skill_id: StringName
 var _is_over_panel: Callable
 var _is_editing_menu_text: Callable
+var _blocks_gameplay: Callable
 
 
 func configure(fighter: Fighter, skills: Skills, skill_id: StringName, is_over_panel: Callable,
-		is_editing_menu_text: Callable) -> void:
+		is_editing_menu_text: Callable, blocks_gameplay: Callable) -> void:
 	_fighter = fighter
 	_skills = skills
 	_skill_id = skill_id
 	_is_over_panel = is_over_panel
 	_is_editing_menu_text = is_editing_menu_text
+	_blocks_gameplay = blocks_gameplay
 	mouse_position = get_viewport().get_mouse_position()
 	get_window().focus_exited.connect(_on_focus_exited)
 
 
 func movement() -> Vector2:
-	if _is_editing_menu_text.call():
+	if _blocks_gameplay.call() or _is_editing_menu_text.call():
 		return Vector2.ZERO
 	return Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 
 
 func guard_held() -> bool:
-	return Input.is_action_pressed(&"combat_guard")
+	return not _blocks_gameplay.call() and not _guard_pressed_in_menu and Input.is_action_pressed(&"combat_guard")
 
 
 func attack_held() -> bool:
@@ -71,6 +74,12 @@ func clear_requests() -> void:
 	clear_skill_request()
 
 
+func suspend_gameplay() -> void:
+	clear_requests()
+	_attack_pressed_on_panel = Input.is_action_pressed(&"basic_attack")
+	_guard_pressed_in_menu = Input.is_action_pressed(&"combat_guard")
+
+
 func consume_gathering_interrupt(direction: Vector2) -> bool:
 	var interrupted := _gathering_interrupt or direction != Vector2.ZERO or guard_held() or attack_held() or skill_held
 	_gathering_interrupt = false
@@ -83,6 +92,8 @@ func _on_focus_exited() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event.is_action(&"combat_guard"):
+		_guard_pressed_in_menu = event.is_action_pressed(&"combat_guard") and _blocks_gameplay.call()
 	if event.is_action_released(TRAINING_SLASH_ACTION):
 		skill_held = false
 	if event is InputEventMouse:
@@ -95,7 +106,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_released(INTERACTION_ACTION):
 		interaction_held = false
 		interaction_released = true
-	if event is InputEventKey and _is_editing_menu_text.call():
+	if _blocks_gameplay.call() or (event is InputEventKey and _is_editing_menu_text.call()):
 		return
 	for action in GATHERING_INTERRUPTS:
 		if event.is_action_pressed(action):
@@ -104,7 +115,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _fighter.is_alive() or (event is InputEventKey and _is_editing_menu_text.call()):
+	if not _fighter.is_alive() or _blocks_gameplay.call() or (event is InputEventKey and _is_editing_menu_text.call()):
 		return
 	if event.is_action_pressed(&"combat_dodge"):
 		dodge_requested = true

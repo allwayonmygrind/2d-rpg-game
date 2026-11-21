@@ -32,10 +32,9 @@ func run_checks() -> void:
 
 
 func check_modes(world: World, wood: Site) -> void:
-	var button := world.get_node("HUD/UnifiedCharacterMenu/MainLayout/RightInventory/Content/InventoryPanel/Content/GatheringMode") as Button
-	tap(KEY_TAB)
-	check(button.is_visible_in_tree() and button.text.contains("토글형"), "Inventory exposes the default toggle setting")
-	tap(KEY_TAB)
+	var pages := world.get_node("HUD/EscapeMenu/Panel/Scroll/Pages")
+	var mode := pages.get_node("Detail/Mode") as OptionButton
+	check(mode.get_selected_id() == Settings.Mode.TOGGLE, "The settings menu exposes the default toggle setting")
 	world.actor.global_position = wood.global_position + Vector3.UP * 0.02 + Vector3.RIGHT * (wood.interaction_radius + 0.1)
 	await ticks(3)
 	tap(KEY_E)
@@ -53,8 +52,8 @@ func check_modes(world: World, wood: Site) -> void:
 	await ticks(12)
 	check(world.gathering.target == null and wood.remaining == 8, "Second tap cancels without payout")
 
-	await click_gathering_mode(world, button)
-	check(button.text.contains("홀드형") and Settings.new(true).mode == Settings.Mode.HOLD, "Changing the setting persists independently")
+	choose_gathering_mode(pages, mode, Settings.Mode.HOLD)
+	check(mode.get_selected_id() == Settings.Mode.HOLD and Settings.new(true).mode == Settings.Mode.HOLD, "Changing the setting persists independently")
 	key(KEY_E, true)
 	await ticks(4)
 	key(KEY_E, false)
@@ -66,21 +65,19 @@ func check_modes(world: World, wood: Site) -> void:
 	key(KEY_E, false)
 	await ticks(2)
 	check(world.gathering.target == null, "E release stops a live hold")
-	await click_gathering_mode(world, button)
-	check(button.text.contains("토글형") and Settings.new(true).mode == Settings.Mode.TOGGLE, "Toggle mode survives opening the settings file again")
+	choose_gathering_mode(pages, mode, Settings.Mode.TOGGLE)
+	check(mode.get_selected_id() == Settings.Mode.TOGGLE and Settings.new(true).mode == Settings.Mode.TOGGLE, "Toggle mode survives opening the settings file again")
 	DirAccess.remove_absolute(Settings.TEST_PATH)
 
 
-func click_gathering_mode(world: World, button: Button) -> void:
-	tap(KEY_TAB)
-	var tabs := world.get_node("HUD/UnifiedCharacterMenu/MainLayout/LeftContent") as TabContainer
-	tabs.current_tab = 1
-	await process_frame
-	await process_frame
-	var point := button.get_global_rect().get_center()
-	mouse(MOUSE_BUTTON_LEFT, true, point)
-	mouse(MOUSE_BUTTON_LEFT, false, point)
-	tap(KEY_TAB)
+func choose_gathering_mode(pages: Node, mode: OptionButton, selected: Settings.Mode) -> void:
+	tap(KEY_ESCAPE)
+	pages.get_node("Root/OpenSettings").pressed.emit()
+	pages.get_node("Settings/Controls").pressed.emit()
+	check(mode.is_visible_in_tree(), "The option is visible in the Controls settings page")
+	mode.item_selected.emit(mode.get_item_index(selected))
+	for step in range(3):
+		tap(KEY_ESCAPE)
 
 
 func check_ore(world: World, ore: Site) -> void:
@@ -173,6 +170,7 @@ func tap(code: Key) -> void:
 
 func key(code: Key, pressed: bool) -> void:
 	var event := InputEventKey.new()
+	event.keycode = code
 	event.physical_keycode = code
 	event.pressed = pressed
 	root.push_input(event, true)

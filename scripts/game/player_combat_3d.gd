@@ -79,10 +79,16 @@ func update_motion() -> void:
 
 
 func cancel_on_defeat() -> void:
-	_dodge_remaining = 0.0
 	_dodge_cooldown = 0.0
 	_cooldown = 0.0
 	_skill_cooldown = 0.0
+	cancel_actions()
+
+
+func cancel_actions() -> void:
+	_dodge_remaining = 0.0
+	_fighter.evading = false
+	_fighter.guarding = false
 	_attack_elapsed = -1.0
 	_motion.hide()
 

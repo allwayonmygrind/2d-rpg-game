@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_world.tscn" id="1_world"]
 [ext_resource type="Script" path="res://scripts/game/game_world.gd" id="2_combat"]
@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://data/skills/test_training_slash.tres" id="7_skill"]
 [ext_resource type="Script" path="res://scripts/experiments/hybrid_attack_warning.gd" id="8_warning"]
 [ext_resource type="PackedScene" path="res://scenes/unified_character_menu.tscn" id="9_menu"]
+[ext_resource type="PackedScene" path="res://scenes/game/escape_menu.tscn" id="19_escape"]
 
 [ext_resource type="Script" path="res://scripts/game/player_input.gd" id="11_input"]
 [ext_resource type="Script" path="res://scripts/game/game_hud.gd" id="12_hud"]
@@ -165,4 +166,7 @@ theme = SubResource("Theme_pickup_messages")
 script = ExtResource("18_pickup_messages")
 
 [node name="UnifiedCharacterMenu" parent="HUD" instance=ExtResource("9_menu")]
+visible = false
+
+[node name="EscapeMenu" parent="HUD" instance=ExtResource("19_escape")]
 visible = false

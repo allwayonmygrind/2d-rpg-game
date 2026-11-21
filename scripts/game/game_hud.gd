@@ -14,11 +14,10 @@ const Inventory = preload("res://scripts/inventory/inventory.gd")
 const InventoryPanel = preload("res://scripts/inventory/inventory_panel.gd")
 const Item = preload("res://data/items/item_definition.gd")
 const PickupMessages = preload("res://scripts/game/pickup_messages.gd")
-const GatheringSettings = preload("res://scripts/gathering/gathering_settings.gd")
 const MasteryPanel = preload("res://scripts/mastery/mastery_panel.gd")
 const CharacterMenu = preload("res://scripts/game/unified_character_menu.gd")
 
-signal gathering_mode_requested
+const EscapeMenu = preload("res://scripts/game/escape_menu.gd")
 
 var _state: CharacterState
 var _skill: SkillDefinition
@@ -36,7 +35,7 @@ var _enemy: Fighter
 @onready var _save_status: Label = $SaveStatus
 @onready var _inventory_panel: InventoryPanel = $UnifiedCharacterMenu/MainLayout/RightInventory/Content/InventoryPanel
 @onready var _pickup_messages: PickupMessages = $PickupMessages
-@onready var _gathering_mode: Button = _inventory_panel.get_node("Content/GatheringMode")
+@onready var escape_menu: EscapeMenu = $EscapeMenu
 @onready var _mastery_panel: MasteryPanel = $UnifiedCharacterMenu/MainLayout/LeftContent/Masteries/MasteryPanel
 
 
@@ -51,14 +50,36 @@ func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor
 	_character_panel.bind_character(_state)
 	_inventory_panel.bind_inventory(inventory)
 	_mastery_panel.bind_masteries(_state.masteries)
-	_gathering_mode.pressed.connect(func(): gathering_mode_requested.emit())
 	_state.skills.changed.connect(_refresh_skill_status)
 	_player.hit_resolved.connect(_show_hit.bind(actor))
 	_enemy.hit_resolved.connect(_show_hit.bind(monster))
 	monster.respawned.connect(refresh_health)
-	$Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nSpace 회피  ·  V 카메라 각도  ·  Tab 캐릭터 메뉴"
+	$Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nSpace 회피  ·  V 카메라 각도  ·  Tab 캐릭터 메뉴  ·  Esc 게임 메뉴"
 	_refresh_skill_status()
 	refresh_health()
+
+
+func _input(event: InputEvent) -> void:
+	# 포커스 이동과 텍스트 입력보다 먼저 두 메뉴의 단축키를 처리한다.
+	if event.is_action(&"toggle_character_menu"):
+		get_viewport().set_input_as_handled()
+		if event.is_action_pressed(&"toggle_character_menu") and not blocks_gameplay():
+			if _menu.visible:
+				_menu.hide()
+			else:
+				_menu.open()
+	elif event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if _menu.visible:
+			_menu.hide()
+		elif blocks_gameplay():
+			escape_menu.go_back()
+		else:
+			escape_menu.open()
+
+
+func blocks_gameplay() -> bool:
+	return escape_menu.visible
 
 
 func is_editing_menu_text() -> bool:
@@ -66,7 +87,7 @@ func is_editing_menu_text() -> bool:
 
 
 func is_over_panel(point: Vector2) -> bool:
-	return _menu.visible and _menu.get_global_rect().has_point(point)
+	return blocks_gameplay() or (_menu.visible and _menu.get_global_rect().has_point(point))
 
 
 func show_pickup(item: Item, quantity: int) -> void:
@@ -75,12 +96,6 @@ func show_pickup(item: Item, quantity: int) -> void:
 
 func show_pickup_failure() -> void:
 	_pickup_messages.show_pickup_failure()
-
-
-func show_gathering_mode(mode: GatheringSettings.Mode, saved := true) -> void:
-	_gathering_mode.text = "E 채집: 홀드형" if mode == GatheringSettings.Mode.HOLD else "E 채집: 토글형"
-	if not saved:
-		_gathering_mode.text += " · 저장 실패"
 
 
 func show_region(region: Region) -> void:
@@ -94,6 +109,7 @@ func show_region(region: Region) -> void:
 
 
 func show_save_status(message := "") -> void:
+	escape_menu.show_save_status(message)
 	_save_status.show()
 	_save_status.text = "F9 저장 · F10 불러오기"
 	if not message.is_empty():
