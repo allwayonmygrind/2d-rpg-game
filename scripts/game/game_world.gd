@@ -138,15 +138,20 @@ func save_game() -> bool:
 		_hud.show_save_status("저장 실패 · 현재 저장할 수 없습니다")
 		return false
 	var world := _regions.save_snapshot(actor.global_position)
-	if _regions.validate_restore(world, actor).is_empty():
+	var validated_world := _regions.validate_restore(world, actor, _monster)
+	if validated_world.is_empty():
 		_hud.show_save_status("저장 실패 · 안전한 평지에서 다시 시도하세요")
+		return false
+	var monsters := {_monster.save_id: _monster.save_snapshot()}
+	if _validate_saved_monster(monsters, validated_world).is_empty():
+		_hud.show_save_status("저장 실패 · 몬스터 상태를 저장할 수 없습니다")
 		return false
 	var character := character_state.save_snapshot()
 	var verified := CharacterState.new()
 	if not verified.restore_snapshot(character, _save_skill_definitions):
 		_hud.show_save_status("저장 실패 · 캐릭터 데이터를 저장할 수 없습니다")
 		return false
-	if not save_slot.save_snapshot(character, world):
+	if not save_slot.save_snapshot(character, world, monsters):
 		_hud.show_save_status("저장 실패 · " + save_slot.error_message)
 		return false
 	_hud.show_save_status("저장 완료")
@@ -160,16 +165,26 @@ func load_game() -> bool:
 	if snapshot.is_empty():
 		_hud.show_save_status("불러오기 실패 · " + save_slot.error_message)
 		return false
-	var world := _regions.validate_restore(snapshot["world"], actor)
+	var has_monsters: bool = snapshot["version"] == SaveSlot.VERSION
+	var world := _regions.validate_restore(snapshot["world"], actor, _monster if has_monsters else null)
 	if world.is_empty():
 		_hud.show_save_status("불러오기 실패 · 지역·시드·좌표를 확인하세요")
 		return false
 
-	# 지역과 위치가 유효할 때만 기존 객체에 성장값을 적용한다.
+	var monster := {}
+	if has_monsters:
+		monster = _validate_saved_monster(snapshot["monsters"], world)
+		if monster.is_empty():
+			_hud.show_save_status("불러오기 실패 · 몬스터 저장 데이터가 손상됐습니다")
+			return false
+
+	# 몬스터와 월드 검증이 끝난 뒤 기존 캐릭터 객체에 성장값을 적용한다.
 	if not character_state.restore_snapshot(snapshot["character"], _save_skill_definitions):
 		_hud.show_save_status("불러오기 실패 · 캐릭터 데이터가 손상됐습니다")
 		return false
 	_regions.restore_seeds(world)
+	if has_monsters:
+		_monster.restore_snapshot(monster)
 	_combat.cancel_on_defeat()
 	_player_input.clear_requests()
 	_respawn_remaining = 0.0
@@ -180,3 +195,22 @@ func load_game() -> bool:
 	_hud.show_region(_regions.active_region)
 	_hud.show_save_status("불러오기 완료")
 	return true
+
+
+func _validate_saved_monster(monsters: Dictionary, world: Dictionary) -> Dictionary:
+	if monsters.size() != 1 or not monsters.has(_monster.save_id):
+		return {}
+	var monster := _monster.validate_restore(monsters[_monster.save_id])
+	if monster.is_empty():
+		return {}
+	var position: Vector3 = monster["position"]
+	if not _regions.can_place_saved_body(_monster, position, world["obstacles"], actor):
+		return {}
+	if monster["alive"]:
+		# 두 몸체의 현재 위치 대신 복원될 두 위치의 겹침을 확인한다.
+		var player_shape := actor.get_node("Collision").shape as CapsuleShape3D
+		var monster_shape := _monster.get_node("Collision").shape as CapsuleShape3D
+		var separation := Space.horizontal(position - world["position"])
+		if separation.length() < player_shape.radius + monster_shape.radius:
+			return {}
+	return monster

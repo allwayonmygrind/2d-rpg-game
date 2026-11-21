@@ -5,6 +5,7 @@ const Fighter = preload("res://scripts/experiments/hybrid_fighter.gd")
 const Space = preload("res://scripts/experiments/hybrid_combat_space.gd")
 const Rules = preload("res://scripts/combat/combat_rules.gd")
 const AttackWarning = preload("res://scripts/experiments/hybrid_attack_warning.gd")
+const SaveValues = preload("res://scripts/save/save_values.gd")
 
 enum State { IDLE, WANDER, ALERT, CHASE, ATTACK, RETURN, DEFEATED }
 
@@ -22,6 +23,8 @@ const RESPAWN_DELAY := 3.0
 const PATROL_OFFSETS := [Vector3(0.8, 0, 0.65), Vector3(0, 0, 1.25), Vector3(-0.75, 0, 0.6)]
 
 signal respawned
+
+@export var save_id: String
 
 var fighter := Fighter.new(300)
 var state := State.IDLE
@@ -159,6 +162,59 @@ func _on_defeated() -> void:
 	velocity = Vector3.ZERO
 	hide()
 	_collision.set_deferred("disabled", true)
+
+
+func save_snapshot() -> Dictionary:
+	var position_to_save := global_position
+	var alive := fighter.is_alive()
+	return {
+		"position": [position_to_save.x, position_to_save.y, position_to_save.z],
+		"hp": fighter.health,
+		"alive": alive,
+		"facing": [fighter.facing.x, fighter.facing.y],
+		"ai_state": "idle" if alive else "defeated",
+	}
+
+
+func validate_restore(snapshot: Variant) -> Dictionary:
+	if not snapshot is Dictionary:
+		return {}
+	var position_to_restore: Variant = SaveValues.decode_position(snapshot.get("position"))
+	var hp: Variant = snapshot.get("hp")
+	var alive: Variant = snapshot.get("alive")
+	if position_to_restore == null or not alive is bool or not SaveValues.is_finite_number(hp):
+		return {}
+	if hp < 0 or hp > fighter.max_health or floorf(hp) != hp or alive != (hp > 0):
+		return {}
+	if snapshot.get("ai_state") != ("idle" if alive else "defeated"):
+		return {}
+	var facing: Variant = snapshot.get("facing")
+	if not facing is Array or facing.size() != 2:
+		return {}
+	if not SaveValues.is_finite_number(facing[0]) or not SaveValues.is_finite_number(facing[1]):
+		return {}
+	var direction := Vector2(facing[0], facing[1])
+	if not direction.is_finite() or not is_equal_approx(direction.length_squared(), 1.0):
+		return {}
+	return {"position": position_to_restore, "hp": int(hp), "alive": alive, "facing": direction}
+
+
+func restore_snapshot(validated: Dictionary) -> void:
+	global_position = validated["position"]
+	reset_physics_interpolation()
+	velocity = Vector3.ZERO
+	_return_points.clear()
+	_patrol_index = 0
+	_cooldown = 0.0
+	fighter.restore_health(validated["hp"])
+	fighter.facing = validated["facing"]
+	var alive := fighter.is_alive()
+	visible = alive
+	_collision.set_deferred("disabled", not alive)
+	if alive:
+		_set_state(State.IDLE, 0.6)
+	else:
+		_set_state(State.DEFEATED, RESPAWN_DELAY)
 
 
 func _respawn() -> void:

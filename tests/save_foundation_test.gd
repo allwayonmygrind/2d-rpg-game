@@ -8,12 +8,16 @@ const State = preload("res://scripts/character_state.gd")
 const Slot = preload("res://scripts/save/save_slot.gd")
 const Regions = preload("res://scripts/world/world_regions.gd")
 const Layout = preload("res://scripts/world/region_layout.gd")
+const Monster = preload("res://scripts/experiments/hybrid_monster.gd")
 
 const BIG_XP := 9007199254740993
 const FIXED_POSITION := Vector3(-1.5, 0, 4.2)
 const GENERATED_POSITION := Vector3(19.5, 0, 3.8)
 const WORLD_SEED := 912345
 const REGION_SEED := 48401
+const MONSTER_POSITION := Vector3(1.25, 0, 2.0)
+const MONSTER_FACING := Vector2.LEFT
+const MONSTER_HP := 237
 
 var failures := 0
 
@@ -73,10 +77,15 @@ func write_partial(world: World) -> void:
 	check(state.skills.get_learning_progress(World.TRAINING_SLASH.skill_id) == 2, "Character is 2/3 learned")
 	world.actor.global_position = FIXED_POSITION
 	await ticks(3)
+	var monster := world.get_node("Monster") as Monster
+	monster.global_position = MONSTER_POSITION
+	monster.fighter.facing = MONSTER_FACING
+	monster.fighter.take_hit(monster.fighter.max_health - MONSTER_HP, Vector2.RIGHT)
 	key(KEY_F9)
 	await ticks(3)
 	var saved := world.save_slot.read_snapshot()
 	check(saved.get("version") == Slot.VERSION, "F9 creates a versioned test save")
+	check(saved.get("monsters", {}).get(monster.save_id, {}).get("hp") == MONSTER_HP, "F9 records the injured monster under its stable ID")
 	check((world.get_node("HUD/SaveStatus") as Label).text.contains("저장 완료"), "HUD confirms save")
 	check(saved.get("character", {}).get("experience") == str(BIG_XP), "64-bit XP is preserved as decimal")
 	check(not saved.get("character", {}).get("stats", {}).has("temporary"), "Temporary modifiers are excluded")
@@ -91,13 +100,22 @@ func write_partial(world: World) -> void:
 func restore_partial(world: World) -> void:
 	var state := world.character_state
 	var skills := state.skills
+	var monster := world.get_node("Monster") as Monster
 	check(state.level == 1 and skills.get_learning_progress(World.TRAINING_SLASH.skill_id) == 0, "Fresh process starts with a fresh state")
+	check(monster.fighter.health == monster.fighter.max_health, "Fresh process starts with a healthy monster")
 	key(KEY_J)
 	key(KEY_K)
 	key(KEY_F10)
 	await ticks(3)
 	check(world.character_state == state and state.skills == skills, "Bound state objects are reused")
 	check(world.actor.global_position.distance_to(FIXED_POSITION) < 0.02, "Load restores fixed-region position")
+	check(monster.global_position.is_equal_approx(MONSTER_POSITION) and monster.fighter.health == MONSTER_HP and monster.fighter.facing == MONSTER_FACING, "Restart restores live monster position, HP and facing")
+	# The old monster position overlaps the saved player position and will be replaced.
+	monster.global_position = FIXED_POSITION
+	monster.fighter.take_hit(7, Vector2.RIGHT)
+	key(KEY_F10)
+	await ticks(3)
+	check(monster.global_position.is_equal_approx(MONSTER_POSITION) and monster.fighter.health == MONSTER_HP, "Repeated F10 restores both bodies using their saved positions")
 	check(state.level == 6 and state.current_experience == BIG_XP and state.get_unspent_points() == 7, "Level, exact XP and unspent points restored")
 	check(state.get_stat_value(&"STR", State.Source.BASE) == 8 and state.get_stat_value(&"STR", State.Source.LEVEL_INVESTMENT) == 2 and state.get_stat_value(&"STR", State.Source.TRAINING) == 4 and state.get_stat_value(&"STR", State.Source.PERMANENT_REWARD) == -1, "All permanent sources restored separately")
 	check(state.get_stat_value(&"STR", State.Source.TEMPORARY_MODIFIER) == 0 and state.get_total_stat(&"STR") == 13, "Temporary modifiers do not restore")
@@ -119,8 +137,10 @@ func restore_partial(world: World) -> void:
 	world_data["region_seeds"]["test_generated"] = str(REGION_SEED)
 	world_data["player_region"] = "test_generated"
 	world_data["position"] = [GENERATED_POSITION.x, GENERATED_POSITION.y, GENERATED_POSITION.z]
-	check(world.save_slot.save_snapshot(state.save_snapshot(), world_data), "Write generated-region fixture")
+	var monsters: Dictionary = world.save_slot.read_snapshot()["monsters"]
+	check(world.save_slot.save_snapshot(state.save_snapshot(), world_data, monsters), "Write generated-region fixture")
 	check(world.load_game() and world.actor.global_position.is_equal_approx(GENERATED_POSITION), "Load changes layout and restores generated position")
+	monster.fighter.take_hit(monster.fighter.max_health, Vector2.RIGHT)
 	check(world.save_game(), "Save current generated world")
 	check(DirAccess.rename_absolute(Slot.TEST_PATH, Slot.TEST_PATH + ".bak") == OK, "Simulate interruption after preserving the old save")
 
@@ -131,6 +151,10 @@ func restore_full(world: World) -> void:
 	var regions := world.get_node("WorldRegions") as Regions
 	var id := World.TRAINING_SLASH.skill_id
 	var skill := World.TRAINING_SLASH
+	var monster := world.get_node("Monster") as Monster
+	var collision := monster.get_node("Collision") as CollisionShape3D
+	var warning := monster.get_node("AttackWarning") as MeshInstance3D
+	var home := monster.global_position
 	check(not skills.has_skill(id) and regions.generated_region.seed != REGION_SEED, "New process builds default world first")
 	key(KEY_J)
 	key(KEY_K)
@@ -141,6 +165,8 @@ func restore_full(world: World) -> void:
 	check(skills.get_field_experience(skill.field) == 42 and skills.get_subfield_experience(skill.field, skill.subfield) == 42 and skills.get_function_experience(skill.functions[0]) == 42, "All category XP restored")
 	check(regions.world_seed == WORLD_SEED and regions.generated_region.seed == REGION_SEED, "World and region seeds restore independently")
 	check(regions.active_region == regions.generated_region and world.actor.global_position.distance_to(GENERATED_POSITION) < 0.02, "Backup recovery restores saved region and coordinates")
+	check(monster.state == Monster.State.DEFEATED and monster.fighter.health == 0 and monster.global_position.is_equal_approx(MONSTER_POSITION), "Restart restores dead monster without reviving it")
+	check(not monster.visible and collision.disabled and not warning.visible, "Dead monster has no sprite, collision or warning")
 	check((world.get_node("HUD/RegionStatus") as Label).text.contains(str(REGION_SEED)), "Region HUD reflects the restored seed")
 	check((world.get_node("HUD/SkillPanel").get_node("%SkillList") as ItemList).item_count == 1, "J list refreshes")
 	check(world.camera.global_position.distance_to(world.actor.global_position + Vector3.UP * 0.55) < 24.01, "Camera stays with restored actor")
@@ -156,6 +182,7 @@ func restore_full(world: World) -> void:
 	check(skills.get_skill_experience(id) == 43, "Loaded skill can be used normally")
 
 	var valid := world.save_slot.read_snapshot()
+	await test_monster_restore_rules(world, monster, valid, home)
 	var previous := state.save_snapshot()
 	var current_position := world.actor.global_position
 	write_raw("{broken")
@@ -185,6 +212,80 @@ func restore_full(world: World) -> void:
 	check(state.save_snapshot() == previous and world.actor.global_position == current_position and regions.generated_region.seed == REGION_SEED, "Failed loads do not change position, state or layout")
 	for suffix in ["", ".bak"]:
 		DirAccess.remove_absolute(Slot.TEST_PATH + suffix)
+
+
+func test_monster_restore_rules(world: World, monster: Monster, saved: Dictionary, home: Vector3) -> void:
+	var id := monster.save_id
+	var warning := monster.get_node("AttackWarning") as MeshInstance3D
+	var collision := monster.get_node("Collision") as CollisionShape3D
+	var player_position := world.actor.global_position
+	var player_snapshot := world.character_state.save_snapshot()
+	var monster_snapshot := monster.save_snapshot()
+	var bad_fields := {
+		"position": [[10000, 0, 0], [1.25, 1, 2], [1.25, 0, 0]],
+		"hp": [-1, 301, 0.5, 1],
+		"alive": [true, 0],
+		"facing": [[0, 0], [10, 10]],
+		"ai_state": ["attack"],
+	}
+	for field in bad_fields:
+		for value in bad_fields[field]:
+			var tampered := saved.duplicate(true)
+			tampered["monsters"][id][field] = value
+			tampered["character"]["level"] = "99"
+			write_raw(JSON.stringify(tampered))
+			check(not world.load_game(), "Reject invalid monster field: %s = %s" % [field, value])
+	var wrong_id := saved.duplicate(true)
+	wrong_id["monsters"] = {"unknown": saved["monsters"][id]}
+	write_raw(JSON.stringify(wrong_id))
+	check(not world.load_game(), "Reject unknown monster ID")
+	var overlapping := saved.duplicate(true)
+	var placed: Dictionary = overlapping["monsters"][id]
+	placed["hp"] = MONSTER_HP
+	placed["alive"] = true
+	placed["ai_state"] = "idle"
+	placed["position"] = overlapping["world"]["position"]
+	write_raw(JSON.stringify(overlapping))
+	check(not world.load_game(), "Reject live body overlapping the saved player")
+	check(world.character_state.save_snapshot() == player_snapshot and world.actor.global_position == player_position and monster.save_snapshot() == monster_snapshot, "Invalid monster data leaves player and monster unchanged")
+
+	write_raw(JSON.stringify(saved))
+	monster.set_physics_process(true)
+	await ticks(75)
+	key(KEY_F10)
+	await ticks(3)
+	check(monster.state == Monster.State.DEFEATED and collision.disabled, "Repeated F10 keeps corpse down")
+	await ticks(170)
+	check(monster.state == Monster.State.DEFEATED, "Reload restarts the three-second timer")
+	await ticks(12)
+	check(monster.fighter.health == monster.fighter.max_health and monster.visible and not collision.disabled and monster.global_position.distance_to(home) < 0.08, "Respawn restores original spawn, health and collision")
+
+	world.actor.global_position = monster.global_position + Vector3.FORWARD * -1.0
+	for frame in range(45):
+		if warning.visible:
+			break
+		await physics_frame
+	check(warning.visible, "Respawned AI detects the player and telegraphs")
+	var live := saved.duplicate(true)
+	live["monsters"][id] = monster.save_snapshot()
+	live["world"] = world.get_node("WorldRegions").save_snapshot(world.actor.global_position)
+	write_raw(JSON.stringify(live))
+	key(KEY_F10)
+	await ticks(3)
+	check(not warning.visible and world.player_fighter.health == world.player_fighter.max_health, "Loading live monster cancels the old windup")
+	for frame in range(90):
+		if world.player_fighter.health < world.player_fighter.max_health:
+			break
+		await physics_frame
+	check(world.player_fighter.health == world.player_fighter.max_health - Monster.ATTACK_DAMAGE, "Restored monster can start and land a new attack")
+
+	monster.set_physics_process(false)
+	var observed := monster.save_snapshot()
+	var legacy := saved.duplicate(true)
+	legacy["version"] = Slot.LEGACY_VERSION
+	legacy.erase("monsters")
+	write_raw(JSON.stringify(legacy))
+	check(world.load_game() and world.actor.global_position.is_equal_approx(player_position) and monster.save_snapshot() == observed, "Version 1 restores player and world and keeps the current monster")
 
 
 func write_raw(content: String) -> void:

@@ -47,6 +47,10 @@ func take_hit(amount: int, toward_attacker: Vector2) -> int:
 
 
 func restore() -> void:
-	health = max_health
+	restore_health(max_health)
+
+
+func restore_health(saved_health: int) -> void:
+	health = clampi(saved_health, 0, max_health)
 	guarding = false
 	evading = false

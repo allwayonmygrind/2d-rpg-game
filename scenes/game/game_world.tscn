@@ -50,6 +50,7 @@ position = Vector3(1.25, 0, 1.1)
 collision_layer = 2
 collision_mask = 1
 script = ExtResource("5_monster")
+save_id = "fixed_test_monster"
 
 [node name="Collision" type="CollisionShape3D" parent="Monster"]
 position = Vector3(0, 0.6, 0)

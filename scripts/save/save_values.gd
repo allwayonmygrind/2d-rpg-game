@@ -9,6 +9,20 @@ static func is_integer(value: Variant, minimum: int) -> bool:
 	return str(number) == value and number >= minimum
 
 
+static func is_finite_number(value: Variant) -> bool:
+	return (value is int or value is float) and is_finite(float(value))
+
+
+static func decode_position(value: Variant) -> Variant:
+	if not value is Array or value.size() != 3:
+		return null
+	for coordinate in value:
+		if not is_finite_number(coordinate):
+			return null
+	var position := Vector3(value[0], value[1], value[2])
+	return position if position.is_finite() else null
+
+
 static func encode_totals(values: Dictionary) -> Dictionary:
 	var encoded := {}
 	for key in values:
