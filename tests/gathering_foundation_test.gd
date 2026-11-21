@@ -106,9 +106,13 @@ func check_interruptions(world: World, wood: Site) -> void:
 			"move":
 				Input.action_press(&"move_right")
 			"attack":
-				mouse(MOUSE_BUTTON_LEFT, true)
-				mouse(MOUSE_BUTTON_LEFT, false)
+				var away := world.camera.unproject_position(safe_position + Vector3.BACK * 2.0 + World.HIT_HEIGHT)
+				mouse(MOUSE_BUTTON_LEFT, true, away)
+				mouse(MOUSE_BUTTON_LEFT, false, away)
 			"skill":
+				var event := InputEventMouseMotion.new()
+				event.position = world.camera.unproject_position(safe_position + Vector3.BACK * 2.0 + World.HIT_HEIGHT)
+				root.push_input(event, true)
 				tap(KEY_Q)
 			"dodge":
 				tap(KEY_SPACE)
@@ -162,11 +166,11 @@ func key(code: Key, pressed: bool) -> void:
 	root.push_input(event, true)
 
 
-func mouse(button: MouseButton, pressed: bool) -> void:
+func mouse(button: MouseButton, pressed: bool, position := Vector2(655, 130)) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = button
 	event.pressed = pressed
-	event.position = Vector2(655, 130)
+	event.position = position
 	root.push_input(event, true)
 
 

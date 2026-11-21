@@ -5,8 +5,15 @@ const Inventory = preload("res://scripts/inventory/inventory.gd")
 const Settings = preload("res://scripts/gathering/gathering_settings.gd")
 const PlayerInput = preload("res://scripts/game/player_input.gd")
 const Item = preload("res://data/items/item_definition.gd")
+const Profile = preload("res://data/gathering/gathering_profile.gd")
+const MeleeEffect = preload("res://data/skills/melee_skill_effect.gd")
+const Rules = preload("res://scripts/combat/combat_rules.gd")
+const Space = preload("res://scripts/experiments/hybrid_combat_space.gd")
 
-signal gathered(item: Item, quantity: int)
+const INTERACTION_PREVIEW_XP := 3
+
+## 시험용 XP는 성공한 지급을 비교하기 위한 값이며 캐릭터에 기록하지 않는다.
+signal gathered(item: Item, quantity: int, preview_xp: int)
 signal payout_failed
 
 var target: Site
@@ -14,6 +21,8 @@ var _elapsed := 0.0
 var _actor: CharacterBody3D
 var _inventory: Inventory
 var _settings: Settings
+var _basic_profile := Profile.new(1, 1, 2)
+var _skill_profile := Profile.new(1, 4, 1)
 
 
 func _init(actor: CharacterBody3D, inventory: Inventory, settings: Settings) -> void:
@@ -46,12 +55,26 @@ func advance(delta: float, offered: Site, input: PlayerInput, interrupted: bool)
 	if _elapsed < target.action_interval:
 		return
 	_elapsed -= target.action_interval
-	var item := target.item
-	var quantity := target.harvest(_inventory)
+	if not _grant(target, target.units_per_action, 0, INTERACTION_PREVIEW_XP) or not target.can_harvest():
+		stop()
+
+
+func harvest_impact(facing: Vector2, reach: float, half_angle: float, effect: MeleeEffect, sites: Node3D) -> void:
+	stop()
+	var profile := _basic_profile
+	if effect != null:
+		profile = effect.gathering_profile if effect.gathering_profile != null else _skill_profile
+	var minimum_dot := cos(deg_to_rad(half_angle))
+	for site: Site in sites.get_children():
+		var offset := Space.horizontal(site.global_position - _actor.global_position)
+		if site.has_resources() and Rules.is_in_melee_arc(offset, facing, reach, minimum_dot) and site.has_clear_path_from(_actor):
+			_grant(site, profile.quantity, profile.loss, profile.preview_xp)
+
+
+func _grant(site: Site, requested_quantity: int, loss: int, preview_xp: int) -> bool:
+	var quantity := site.harvest(_inventory, requested_quantity, loss)
 	if quantity == 0:
-		stop()
 		payout_failed.emit()
-		return
-	if not target.can_harvest():
-		stop()
-	gathered.emit(item, quantity)
+		return false
+	gathered.emit(site.item, quantity, preview_xp)
+	return true

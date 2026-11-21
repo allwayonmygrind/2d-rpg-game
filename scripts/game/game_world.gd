@@ -66,7 +66,7 @@ func _ready() -> void:
 
 	_hud.bind(character_state, TRAINING_SLASH, camera, actor, player_fighter, _monster, inventory)
 	gathering = GatheringController.new(actor, inventory, gathering_settings)
-	gathering.gathered.connect(_hud.show_pickup)
+	gathering.gathered.connect(_hud.show_pickup.unbind(1))
 	gathering.payout_failed.connect(_hud.show_pickup_failure)
 	_hud.show_gathering_mode(gathering_settings.mode)
 	_hud.gathering_mode_requested.connect(_toggle_gathering_mode)
@@ -79,6 +79,7 @@ func _ready() -> void:
 	_combat = PlayerCombat.new(actor, camera, _monster, player_fighter,
 		character_state.skills, $Actor/AttackMotion, TRAINING_SLASH)
 	_combat.result_changed.connect(_hud.refresh_health)
+	_combat.melee_impact.connect(gathering.harvest_impact.bind(_gathering_sites))
 	player_fighter.defeated.connect(_on_player_defeated)
 
 

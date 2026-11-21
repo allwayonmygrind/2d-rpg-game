@@ -32,20 +32,30 @@ func _ready() -> void:
 
 func can_reach(actor: CharacterBody3D) -> bool:
 	return item != null and actor.global_position.distance_to(global_position) <= interaction_radius and \
-		Space.trace_world(actor, global_position + Space.HIT_HEIGHT, [actor.get_rid()]).is_empty()
+		has_clear_path_from(actor)
+
+
+func has_clear_path_from(actor: CharacterBody3D) -> bool:
+	return Space.trace_world(actor, global_position + Space.HIT_HEIGHT, [actor.get_rid()]).is_empty()
+
+
+func has_resources() -> bool:
+	return item != null and remaining > 0
 
 
 func can_harvest() -> bool:
-	return item != null and remaining > 0 and units_per_action > 0 and action_interval > 0.0
+	return has_resources() and units_per_action > 0 and action_interval > 0.0
 
 
-func harvest(inventory: Inventory) -> int:
-	if not can_harvest():
+func harvest(inventory: Inventory, requested_quantity: int, requested_loss := 0) -> int:
+	if not has_resources() or requested_quantity <= 0 or requested_loss < 0:
 		return 0
-	var amount := mini(remaining, units_per_action)
+	# 마지막 타격에서는 실제 획득분을 먼저 배정하고 남는 양에서만 손실을 뺀다.
+	var amount := mini(remaining, requested_quantity)
+	var loss := mini(remaining - amount, requested_loss)
 	if not inventory.add_item(item.item_id, amount):
 		return 0
-	restore_remaining(remaining - amount)
+	restore_remaining(remaining - amount - loss)
 	return amount
 
 

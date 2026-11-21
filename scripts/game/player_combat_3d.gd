@@ -19,6 +19,7 @@ const DODGE_DURATION := 0.19
 const DODGE_COOLDOWN := 0.65
 
 signal result_changed(result: String)
+signal melee_impact(facing: Vector2, reach: float, half_angle: float, effect: MeleeSkillEffect)
 
 var _actor: CharacterBody3D
 var _camera: Camera3D
@@ -165,12 +166,14 @@ func _advance_attack(delta: float) -> void:
 
 
 func _resolve_attack() -> void:
-	if _skill_swing:
-		var damage := _strike(_training_effect.damage, _training_effect.reach * WORLD_UNITS_PER_PIXEL, _training_effect.half_angle)
-		var experience := _training_effect.hit_xp if damage > 0 else _training_effect.practice_xp
+	var effect := _training_effect if _skill_swing else null
+	var reach := ATTACK_REACH if effect == null else effect.reach * WORLD_UNITS_PER_PIXEL
+	var half_angle := Rules.BASIC_HALF_ANGLE if effect == null else effect.half_angle
+	var applied := _strike(Rules.BASIC_DAMAGE if effect == null else effect.damage, reach, half_angle)
+	if effect != null:
+		var experience := effect.hit_xp if applied > 0 else effect.practice_xp
 		_skills.record_skill_experience(_skill_id, experience)
-	else:
-		_strike(Rules.BASIC_DAMAGE, ATTACK_REACH, Rules.BASIC_HALF_ANGLE)
+	melee_impact.emit(_swing_facing, reach, half_angle, effect)
 
 
 func _strike(damage: int, reach: float, half_angle: float) -> int:
