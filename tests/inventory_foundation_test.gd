@@ -52,28 +52,27 @@ func test_world() -> void:
 		site.units_per_action = 1
 		site.action_interval = 0.05
 	var station := world.get_node("TrainingStation") as Node3D
-	var panel := world.get_node("HUD/InventoryPanel") as Control
+	var menu := world.get_node("HUD/UnifiedCharacterMenu") as Control
+	var tabs := menu.get_node("Tabs") as TabContainer
+	var panel := tabs.get_node("Inventory/InventoryPanel") as Control
 	var list := panel.get_node("Content/Items") as ItemList
 	var description := panel.get_node("Content/Description") as Label
-	var skill_panel := world.get_node("HUD/SkillPanel") as Control
-	var character_panel := world.get_node("HUD/CharacterPanel") as Control
 	var messages := world.get_node("HUD/PickupMessages") as VBoxContainer
 	var save_status := world.get_node("HUD/SaveStatus") as Label
 	var save_hint := save_status.text
 	var motion := world.actor.get_node("AttackMotion") as Node3D
 	var skills := world.character_state.skills
 	var wood_position := wood.global_position
-	tap(KEY_I)
-	check(panel.visible and list.item_count == 0 and description.text.contains("없습니다"), "I opens the empty inventory")
-	tap(KEY_J)
-	tap(KEY_K)
+	tap(KEY_TAB)
+	check(panel.is_visible_in_tree() and list.item_count == 0 and description.text.contains("없습니다"), "Tab opens the empty inventory")
+	tabs.current_tab = 2
+	check(not panel.is_visible_in_tree(), "Another page hides the inventory")
+	tap(KEY_TAB)
+	check(not menu.visible, "Tab closes the menu from another page")
+	tap(KEY_TAB)
+	check(tabs.current_tab == 0 and panel.is_visible_in_tree(), "Reopening shows inventory again")
 	await process_frame
 	await process_frame
-	check(panel.visible and skill_panel.visible and character_panel.visible, "I, J and K can all be open")
-	check(not panel.get_global_rect().intersects(skill_panel.get_global_rect()) and not panel.get_global_rect().intersects(character_panel.get_global_rect()), "All three panels have distinct areas at the default test size")
-	tap(KEY_I)
-	check(not panel.visible and skill_panel.visible and character_panel.visible, "I closes only the inventory")
-	tap(KEY_I)
 
 	tap(KEY_E)
 	await ticks(3)
@@ -102,7 +101,7 @@ func test_world() -> void:
 	await gather_once()
 	var stone_message := messages.get_node_or_null("test_stone") as Label
 	check(stone_message != null and stone_message.text == "돌 +1" and wood_message.text == "나무 +5", "Wood and stone have independent rows")
-	for other: Control in [skill_panel, character_panel, panel, save_status, world.get_node("HUD/RegionStatus")]:
+	for other: Control in [menu, save_status, world.get_node("HUD/RegionStatus")]:
 		check(not messages.get_global_rect().intersects(other.get_global_rect()), "Pickup rows avoid %s" % other.name)
 	check(save_status.text == save_hint, "Pickup messages leave the save hint alone")
 	check(world.inventory.get_quantity(STONE) == 1 and list.item_count == 2, "Stone collection refreshes the open inventory")
@@ -131,7 +130,7 @@ func test_world() -> void:
 	pointer(row_point, true)
 	await ticks(10)
 	check(list.is_selected(0) and description.text == World.TEST_STONE.description and not motion.visible, "Inventory row selects a description without attacking")
-	var outside := Vector2(655, 130)
+	var outside := Vector2(menu.get_global_rect().get_center().x, menu.get_global_rect().position.y - 12)
 	var move := InputEventMouseMotion.new()
 	move.position = outside
 	root.push_input(move, true)

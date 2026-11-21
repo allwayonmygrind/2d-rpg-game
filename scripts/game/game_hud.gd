@@ -16,6 +16,7 @@ const Item = preload("res://data/items/item_definition.gd")
 const PickupMessages = preload("res://scripts/game/pickup_messages.gd")
 const GatheringSettings = preload("res://scripts/gathering/gathering_settings.gd")
 const MasteryPanel = preload("res://scripts/mastery/mastery_panel.gd")
+const CharacterMenu = preload("res://scripts/game/unified_character_menu.gd")
 
 signal gathering_mode_requested
 
@@ -25,17 +26,18 @@ var _camera: Camera3D
 var _player: Fighter
 var _enemy: Fighter
 
-@onready var _skill_panel: SkillPanel = $SkillPanel
-@onready var _character_panel: CharacterPanel = $CharacterPanel
+@onready var _menu: CharacterMenu = $UnifiedCharacterMenu
+@onready var _skill_panel: SkillPanel = $UnifiedCharacterMenu/Tabs/Skills/SkillPanel
+@onready var _character_panel: CharacterPanel = $UnifiedCharacterMenu/Tabs/Character/CharacterPanel
 @onready var _feedback: FloatingHitText = $HitText
 @onready var _combat_status: Label = $Controls/CombatStatus
 @onready var _skill_status: Label = $Controls/SkillStatus
 @onready var _region_status: Label = $RegionStatus
 @onready var _save_status: Label = $SaveStatus
-@onready var _inventory_panel: InventoryPanel = $InventoryPanel
+@onready var _inventory_panel: InventoryPanel = $UnifiedCharacterMenu/Tabs/Inventory/InventoryPanel
 @onready var _pickup_messages: PickupMessages = $PickupMessages
-@onready var _gathering_mode: Button = $InventoryPanel/Content/GatheringMode
-@onready var _mastery_panel: MasteryPanel = $MasteryPanel
+@onready var _gathering_mode: Button = _inventory_panel.get_node("Content/GatheringMode")
+@onready var _mastery_panel: MasteryPanel = $UnifiedCharacterMenu/Tabs/Masteries/MasteryPanel
 
 
 func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor: CharacterBody3D,
@@ -54,37 +56,17 @@ func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor
 	_player.hit_resolved.connect(_show_hit.bind(actor))
 	_enemy.hit_resolved.connect(_show_hit.bind(monster))
 	monster.respawned.connect(refresh_health)
-	$Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nSpace 회피  ·  V 카메라 각도  ·  I 인벤토리  ·  J 스킬창  ·  K 상태창  ·  M 숙련도"
+	$Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nSpace 회피  ·  V 카메라 각도  ·  Tab 캐릭터 메뉴"
 	_refresh_skill_status()
 	refresh_health()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"toggle_skill_panel"):
-		_skill_panel.visible = not _skill_panel.visible
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"toggle_character_panel"):
-		_character_panel.visible = not _character_panel.visible
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"toggle_inventory_panel"):
-		_inventory_panel.visible = not _inventory_panel.visible
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"toggle_mastery_panel"):
-		_mastery_panel.visible = not _mastery_panel.visible
-		get_viewport().set_input_as_handled()
-
-
-func _input(event: InputEvent) -> void:
-	if _mastery_panel.visible and event.is_action_pressed(&"ui_cancel"):
-		_mastery_panel.hide()
-		get_viewport().set_input_as_handled()
+func is_editing_menu_text() -> bool:
+	return _menu.is_editing_text()
 
 
 func is_over_panel(point: Vector2) -> bool:
-	return (_skill_panel.visible and _skill_panel.get_global_rect().has_point(point)) or \
-		(_character_panel.visible and _character_panel.get_global_rect().has_point(point)) or \
-		(_inventory_panel.visible and _inventory_panel.get_global_rect().has_point(point)) or \
-		(_mastery_panel.visible and _mastery_panel.get_global_rect().has_point(point))
+	return _menu.visible and _menu.get_global_rect().has_point(point)
 
 
 func show_pickup(item: Item, quantity: int) -> void:

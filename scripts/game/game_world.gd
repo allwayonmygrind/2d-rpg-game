@@ -77,7 +77,8 @@ func _ready() -> void:
 		_regions.region_changed.connect(_hud.show_region)
 		_regions.update_player_position(actor.global_position)
 		_hud.show_save_status()
-	_player_input.configure(player_fighter, character_state.skills, TRAINING_SLASH.skill_id, _hud.is_over_panel)
+	_player_input.configure(player_fighter, character_state.skills, TRAINING_SLASH.skill_id,
+		_hud.is_over_panel, _hud.is_editing_menu_text)
 	_combat = PlayerCombat.new(actor, camera, _monster, player_fighter,
 		character_state.skills, $Actor/AttackMotion, TRAINING_SLASH)
 	_combat.result_changed.connect(_hud.refresh_health)

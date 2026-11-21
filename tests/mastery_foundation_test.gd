@@ -109,16 +109,19 @@ func check_ui_and_respawn() -> void:
 	var world := Scene.instantiate() as World
 	root.add_child(world)
 	world.get_node("Monster").set_physics_process(false)
-	var panel := world.get_node("HUD/MasteryPanel") as Control
+	var menu := world.get_node("HUD/UnifiedCharacterMenu") as Control
+	var tabs := menu.get_node("Tabs") as TabContainer
+	var panel := tabs.get_node("Masteries/MasteryPanel") as Control
 	var list := panel.get_node("Content/Rows") as ItemList
 	var search := panel.get_node("Content/Search") as LineEdit
 	var filter := panel.get_node("Content/Category") as OptionButton
 	var detail := panel.get_node("Content/Details") as Label
 	var motion := world.actor.get_node("AttackMotion") as Node3D
-	key(KEY_M)
+	key(KEY_TAB)
+	tabs.current_tab = 3
 	await process_frame
-	check(panel.visible and list.item_count == 6 and list.get_item_text(0).contains("Lv.0") and
-		list.get_item_text(0).contains("경지 미도달"), "M shows all entries, including unpracticed ones")
+	check(panel.is_visible_in_tree() and list.item_count == 6 and list.get_item_text(0).contains("Lv.0") and
+		list.get_item_text(0).contains("경지 미도달"), "Mastery tab shows all entries, including unpracticed ones")
 	filter.select(2)
 	filter.item_selected.emit(2)
 	check(list.item_count == 3 and list.get_item_metadata(0) == &"combat", "Category filter shows combat entries")
@@ -141,12 +144,7 @@ func check_ui_and_respawn() -> void:
 	Input.action_release(&"basic_attack")
 	search.grab_focus()
 	key(KEY_ESCAPE)
-	check(not panel.visible, "Escape closes a focused mastery panel")
-	key(KEY_I)
-	key(KEY_J)
-	key(KEY_K)
-	check(world.get_node("HUD/InventoryPanel").visible and world.get_node("HUD/SkillPanel").visible and
-		world.get_node("HUD/CharacterPanel").visible, "Existing I, J and K actions still open their panels")
+	check(not menu.visible, "Escape closes the entire menu from the focused mastery tab")
 	world.player_fighter.take_hit(100, Vector2.RIGHT)
 	await ticks(80)
 	check(world.player_fighter.is_alive() and world.character_state.masteries == mastery and mastery.get_experience(&"swordsmanship") == 12,

@@ -88,14 +88,14 @@ func check_targeting() -> void:
 	await ticks(48)
 
 	wood.global_position = world.actor.global_position
-	tap(KEY_I)
+	tap(KEY_TAB)
 	await process_frame
 	await process_frame
-	var panel := world.get_node("HUD/InventoryPanel") as Control
+	var panel := world.get_node("HUD/UnifiedCharacterMenu/Tabs/Inventory/InventoryPanel") as Control
 	click(panel.get_global_rect().get_center())
 	await ticks(12)
 	check(wood.remaining == 5, "An inventory click never impacts a nearby resource")
-	tap(KEY_I)
+	tap(KEY_TAB)
 	wood.global_position = world.actor.global_position + Vector3.RIGHT * 1.2
 	var effect := World.TRAINING_SLASH.effects[0] as MeleeEffect
 	var original_profile := effect.gathering_profile

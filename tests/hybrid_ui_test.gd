@@ -19,8 +19,10 @@ func run_checks() -> void:
 	root.add_child(world)
 	var monster := world.get_node("Monster") as Monster
 	monster.set_physics_process(false)
-	var skill_panel := world.get_node("HUD/SkillPanel") as Control
-	var character_panel := world.get_node("HUD/CharacterPanel") as Control
+	var menu := world.get_node("HUD/UnifiedCharacterMenu") as Control
+	var tabs := menu.get_node("Tabs") as TabContainer
+	var skill_panel := tabs.get_node("Skills/SkillPanel") as Control
+	var character_panel := tabs.get_node("Character/CharacterPanel") as Control
 	var list := skill_panel.get_node("%SkillList") as ItemList
 	var mastery := skill_panel.get_node("%Mastery") as Label
 	var details := skill_panel.get_node("%Details") as Label
@@ -29,25 +31,67 @@ func run_checks() -> void:
 	var skill := World.TRAINING_SLASH
 	var id: StringName = skill.skill_id
 
-	check(not skill_panel.visible and not character_panel.visible, "Both panels start closed")
-	tap(KEY_J)
-	check(skill_panel.visible and not character_panel.visible and list.item_count == 0, "J opens the empty list independently")
-	check((skill_panel.get_node("%Empty") as Label).visible, "Unlearned skill shows the empty state")
-	tap(KEY_K)
-	check(skill_panel.visible and character_panel.visible, "Both panels can be open")
-	tap(KEY_J)
-	check(not skill_panel.visible and character_panel.visible, "J closes only its own panel")
-	tap(KEY_J)
-	tap(KEY_K)
-	check(skill_panel.visible and not character_panel.visible, "K closes only its own panel")
-	tap(KEY_K)
+	check(not menu.visible, "Menu starts closed")
+	for legacy_key in [KEY_I, KEY_J, KEY_K, KEY_M]:
+		tap(legacy_key)
+		check(not menu.visible, "Legacy keys do not open a 3D menu")
+	for name in ["InventoryPanel", "CharacterPanel", "SkillPanel", "MasteryPanel"]:
+		check(not world.has_node("HUD/" + name), "No standalone 3D panel: " + name)
+	tap(KEY_TAB)
+	check(menu.visible and tabs.current_tab == 0, "Tab opens inventory first")
+	var repeated_tab := InputEventKey.new()
+	repeated_tab.keycode = KEY_TAB
+	repeated_tab.physical_keycode = KEY_TAB
+	repeated_tab.pressed = true
+	repeated_tab.echo = true
+	root.push_input(repeated_tab, true)
+	check(menu.visible and tabs.current_tab == 0, "Holding Tab does not toggle repeatedly")
+	await process_frame
+	await process_frame
+	for index in [1, 2, 3, 0, 3]:
+		click_tab(tabs, index)
+		check(tabs.current_tab == index, "The top tab responds to mouse clicks")
+		for page in tabs.get_children():
+			check(page.is_visible_in_tree() == (page.get_index() == index), "Only the selected page is visible")
+	await ticks(10)
+	check(not motion.visible, "Tab clicks do not cause a world attack")
+	var search := tabs.get_node("Masteries/MasteryPanel/Content/Search") as LineEdit
+	search.grab_focus()
+	check(search.has_focus(), "Mastery search receives GUI focus")
+	var start := world.actor.global_position
+	Input.action_press(&"move_right")
+	await ticks(5)
+	Input.action_release(&"move_right")
+	check(absf(world.actor.global_position.x - start.x) < 0.01, "Text editing does not also move the player")
+	tap(KEY_TAB)
+	check(not menu.visible and not search.has_focus(), "Focused search does not consume Tab or retain focus")
+	tap(KEY_TAB)
+	check(tabs.current_tab == 0, "Reopen from the mastery page resets to inventory")
+	click_tab(tabs, 3)
+	search.grab_focus()
+	tap(KEY_ESCAPE)
+	check(not menu.visible, "Escape closes despite search focus")
 
+	var scale_mode := root.content_scale_mode
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	root.size = Vector2i(640, 360)
+	tap(KEY_TAB)
+	tabs.current_tab = 1
 	await process_frame
 	await process_frame
-	var panel_rect := skill_panel.get_global_rect()
-	check(not panel_rect.intersects(character_panel.get_global_rect()), "Panels have separate screen areas")
+	var character_scroll := tabs.get_node("Character") as ScrollContainer
+	var viewport_rect := root.get_visible_rect()
+	check(viewport_rect.encloses(menu.get_global_rect()),
+		"Compact viewport %s encloses the menu %s" % [viewport_rect, menu.get_global_rect()])
+	check(character_scroll.get_v_scroll_bar().visible,
+		"Tall content %s scrolls inside the compact page %s" % [character_panel.size, character_scroll.size])
+	root.size = Vector2i(1152, 648)
+	root.content_scale_mode = scale_mode
+	await process_frame
+	await process_frame
+	var panel_rect := menu.get_global_rect()
 	tap(KEY_V)
-	check(skill_panel.get_global_rect() == panel_rect and skill_panel.visible and character_panel.visible, "Camera angle does not move HUD panels")
+	check(menu.get_global_rect() == panel_rect and character_panel.is_visible_in_tree(), "Camera angle does not move the menu")
 	tap(KEY_V)
 	tap(KEY_V)
 
@@ -66,6 +110,9 @@ func run_checks() -> void:
 		var value := character_panel.get_node("%Stats").get_node(String(stat) + "Value") as Label
 		check(value.text == str(state.get_total_stat(stat)), "Shows actual total for %s" % stat)
 
+	click_tab(tabs, 2)
+	check(skill_panel.is_visible_in_tree() and list.item_count == 0 and skill_panel.get_node("%Empty").visible,
+		"Skills shows its original unlearned state")
 	var station := world.get_node("TrainingStation") as Node3D
 	world.actor.global_position = station.global_position + Vector3.RIGHT
 	await ticks(3)
@@ -84,7 +131,7 @@ func run_checks() -> void:
 	await ticks(12)
 	check(list.is_selected(0), "Mouse click selects the reused list row")
 	check(not motion.visible, "Click and held action over the UI do not swing")
-	var outside := Vector2(root.get_visible_rect().size.x * 0.56, 120)
+	var outside := Vector2(menu.get_global_rect().get_center().x, menu.get_global_rect().position.y - 12)
 	move_mouse(outside)
 	await ticks(12)
 	check(not motion.visible, "Dragging a UI press off the panel still does not attack")
@@ -98,6 +145,13 @@ func run_checks() -> void:
 	await ticks(24)
 
 	monster.global_position = world.actor.global_position + Vector3.RIGHT * 1.9
+	click_tab(tabs, 3)
+	search.grab_focus()
+	tap(KEY_Q)
+	await ticks(11)
+	check(not motion.visible and state.skills.get_skill_experience(id) == 0 and monster.fighter.health == 300,
+		"Typing the learned skill key in search does not activate it")
+	click_tab(tabs, 2)
 	for expected_xp in [5, 10]:
 		move_mouse(world.camera.unproject_position(monster.global_position + World.HIT_HEIGHT))
 		tap(KEY_Q)
@@ -108,17 +162,20 @@ func run_checks() -> void:
 		check(mastery.text.contains("%s  ·  %d XP" % [skill.functions[0], expected_xp]), "Function mastery updates live")
 		await ticks(42)
 	check(list.get_item_text(0).contains("Lv.2"), "Q advances the visible level")
-	check(monster.fighter.health == 244, "Q still deals damage with both panels open")
+	check(monster.fighter.health == 244, "Q still deals damage with the skill page open")
 
 	var mastery_before := mastery.text
 	world.player_fighter.take_hit(100, Vector2.RIGHT)
 	await ticks(78)
 	check(world.player_fighter.is_alive() and world.character_state == state, "Respawn retains same character state")
 	check(state.skills.get_learning_progress(id) == 3 and state.skills.get_skill_experience(id) == 10, "Learning and XP survive")
-	check(skill_panel.visible and character_panel.visible and mastery.text == mastery_before, "Both panels retain data after respawn")
+	check(skill_panel.is_visible_in_tree() and mastery.text == mastery_before, "Skill page retains data after respawn")
+	click_tab(tabs, 1)
+	await process_frame
 	check((character_panel.get_node("%LevelValue") as Label).text == "4", "Character level stays visible after respawn")
-	tap(KEY_J)
-	tap(KEY_J)
+	tap(KEY_TAB)
+	tap(KEY_TAB)
+	click_tab(tabs, 2)
 	check(list.get_item_text(0).contains("Lv.2  ·  10 XP"), "Reopening shows retained skill data")
 
 	print("Hybrid UI checks finished with %d failure(s)." % failures)
@@ -128,9 +185,17 @@ func run_checks() -> void:
 func tap(code: Key) -> void:
 	for pressed in [true, false]:
 		var event := InputEventKey.new()
+		event.keycode = code
 		event.physical_keycode = code
 		event.pressed = pressed
 		root.push_input(event, true)
+
+
+func click_tab(tabs: TabContainer, index: int) -> void:
+	var bar := tabs.get_tab_bar()
+	var point := bar.get_global_rect().position + bar.get_tab_rect(index).get_center()
+	pointer(point, true)
+	pointer(point, false)
 
 
 func pointer(point: Vector2, pressed: bool) -> void:

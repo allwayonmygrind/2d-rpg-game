@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_world.tscn" id="1_world"]
 [ext_resource type="Script" path="res://scripts/game/game_world.gd" id="2_combat"]
@@ -8,18 +8,15 @@
 [ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_training_station.tscn" id="6_station"]
 [ext_resource type="Resource" path="res://data/skills/test_training_slash.tres" id="7_skill"]
 [ext_resource type="Script" path="res://scripts/experiments/hybrid_attack_warning.gd" id="8_warning"]
-[ext_resource type="PackedScene" path="res://scenes/skill_panel.tscn" id="9_skill_panel"]
-[ext_resource type="PackedScene" path="res://scenes/character_panel.tscn" id="10_character_panel"]
+[ext_resource type="PackedScene" path="res://scenes/unified_character_menu.tscn" id="9_menu"]
 
 [ext_resource type="Script" path="res://scripts/game/player_input.gd" id="11_input"]
 [ext_resource type="Script" path="res://scripts/game/game_hud.gd" id="12_hud"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_regions.tscn" id="13_regions"]
-[ext_resource type="PackedScene" path="res://scenes/inventory_panel.tscn" id="14_inventory"]
 [ext_resource type="PackedScene" path="res://scenes/world/gathering_resource.tscn" id="15_pickup"]
 [ext_resource type="Resource" path="res://data/items/test_wood.tres" id="16_wood"]
 [ext_resource type="Resource" path="res://data/items/test_stone.tres" id="17_stone"]
 [ext_resource type="Script" path="res://scripts/game/pickup_messages.gd" id="18_pickup_messages"]
-[ext_resource type="PackedScene" path="res://scenes/mastery_panel.tscn" id="19_mastery"]
 
 [sub_resource type="StandardMaterial3D" id="Material_warning"]
 transparency = 1
@@ -128,19 +125,7 @@ theme_override_colors/font_color = Color(1, 0.79, 0.55, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.10, 0.15, 1)
 theme_override_constants/outline_size = 5
 
-[node name="SkillPanel" parent="HUD" index="2" instance=ExtResource("9_skill_panel")]
-visible = false
-anchor_right = 0.5
-offset_top = 160.0
-offset_right = -8.0
-offset_bottom = -115.0
-
-[node name="CharacterPanel" parent="HUD" index="3" instance=ExtResource("10_character_panel")]
-visible = false
-anchor_left = 0.66
-offset_left = 0.0
-
-[node name="RegionStatus" type="Label" parent="HUD" index="4"]
+[node name="RegionStatus" type="Label" parent="HUD" index="2"]
 visible = false
 anchor_left = 1.0
 anchor_top = 1.0
@@ -156,7 +141,7 @@ theme_override_colors/font_outline_color = Color(0.08, 0.10, 0.15, 1)
 theme_override_constants/outline_size = 5
 horizontal_alignment = 2
 
-[node name="SaveStatus" type="Label" parent="HUD" index="5"]
+[node name="SaveStatus" type="Label" parent="HUD" index="3"]
 visible = false
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -167,9 +152,6 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.9, 0.94, 0.81, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.10, 0.15, 1)
 theme_override_constants/outline_size = 5
-
-[node name="InventoryPanel" parent="HUD" instance=ExtResource("14_inventory")]
-visible = false
 
 [node name="PickupMessages" type="VBoxContainer" parent="HUD"]
 anchor_top = 1.0
@@ -182,5 +164,5 @@ mouse_filter = 2
 theme = SubResource("Theme_pickup_messages")
 script = ExtResource("18_pickup_messages")
 
-[node name="MasteryPanel" parent="HUD" instance=ExtResource("19_mastery")]
+[node name="UnifiedCharacterMenu" parent="HUD" instance=ExtResource("9_menu")]
 visible = false

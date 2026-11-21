@@ -91,6 +91,10 @@ func write_partial(world: World) -> void:
 	var ore := world.get_node("GatheringSites/Stone") as Site
 	wood.restore_remaining(6)
 	ore.restore_remaining(0)
+	key(KEY_TAB)
+	var tabs := world.get_node("HUD/UnifiedCharacterMenu/Tabs") as TabContainer
+	tabs.current_tab = 3
+	(tabs.get_node("Masteries/MasteryPanel/Content/Search") as LineEdit).grab_focus()
 	key(KEY_F9)
 	await ticks(3)
 	var saved := world.save_slot.read_snapshot()
@@ -122,10 +126,13 @@ func restore_partial(world: World) -> void:
 	check(state.level == 1 and skills.get_learning_progress(World.TRAINING_SLASH.skill_id) == 0, "Fresh process starts with a fresh state")
 	check(world.inventory.get_item_ids().is_empty(), "Inventory starts empty in a fresh process")
 	check(monster.fighter.health == monster.fighter.max_health, "Fresh process starts with a healthy monster")
-	key(KEY_J)
-	key(KEY_K)
+	key(KEY_TAB)
+	var tabs := world.get_node("HUD/UnifiedCharacterMenu/Tabs") as TabContainer
+	tabs.current_tab = 3
+	(tabs.get_node("Masteries/MasteryPanel/Content/Search") as LineEdit).grab_focus()
 	key(KEY_F10)
 	await ticks(3)
+	tabs.current_tab = 1
 	check(world.character_state == state and state.skills == skills, "Bound state objects are reused")
 	check(state.masteries.get_experience(&"woodcutting") == BIG_XP, "V5 mastery XP restores exactly in another process")
 	check(world.inventory.get_quantity(&"test_wood") == BIG_XP and world.inventory.get_quantity(&"test_stone") == 4, "V4 restores exact item quantities in a new process")
@@ -154,7 +161,7 @@ func restore_partial(world: World) -> void:
 	check(skill_hud.text.contains("2 / 3"), "Learning HUD refreshes")
 	await process_frame
 	await process_frame
-	check((world.get_node("HUD/CharacterPanel").get_node("%LevelValue") as Label).text == "6", "K panel refreshes after load")
+	check((tabs.get_node("Character/CharacterPanel").get_node("%LevelValue") as Label).text == "6", "Character tab refreshes after load")
 
 	world.actor.global_position = world.get_node("TrainingStation").global_position + Vector3.RIGHT
 	await ticks(3)
@@ -186,8 +193,9 @@ func restore_full(world: World) -> void:
 	var warning := monster.get_node("AttackWarning") as MeshInstance3D
 	var home := monster.global_position
 	check(not skills.has_skill(id) and regions.generated_region.seed != REGION_SEED, "New process builds default world first")
-	key(KEY_J)
-	key(KEY_K)
+	key(KEY_TAB)
+	var tabs := world.get_node("HUD/UnifiedCharacterMenu/Tabs") as TabContainer
+	tabs.current_tab = 2
 	key(KEY_F10)
 	await ticks(3)
 	check(skills.has_skill(id) and skills.get_skill_definition(id) == skill, "Owned skill restores by ID from the shared definition")
@@ -199,7 +207,7 @@ func restore_full(world: World) -> void:
 	check(not monster.visible and collision.disabled and not warning.visible, "Dead monster has no sprite, collision or warning")
 	check(world.inventory.get_quantity(&"test_wood") == BIG_XP and world.inventory.get_quantity(&"test_stone") == 4, "Backup recovery restores saved inventory")
 	check((world.get_node("HUD/RegionStatus") as Label).text.contains(str(REGION_SEED)), "Region HUD reflects the restored seed")
-	check((world.get_node("HUD/SkillPanel").get_node("%SkillList") as ItemList).item_count == 1, "J list refreshes")
+	check((tabs.get_node("Skills/SkillPanel").get_node("%SkillList") as ItemList).item_count == 1, "Skill tab refreshes")
 	check(world.camera.global_position.distance_to(world.actor.global_position + Vector3.UP * 0.55) < 24.01, "Camera stays with restored actor")
 
 	var terrain := regions.get_node("GeneratedTerrain")

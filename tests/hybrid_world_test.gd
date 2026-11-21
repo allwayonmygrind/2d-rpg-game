@@ -21,7 +21,7 @@ func run_tests() -> void:
 	game.free()
 	var combat_experiment := CombatExperiment.instantiate() as GameWorld
 	root.add_child(combat_experiment)
-	check(combat_experiment.character_state != null and combat_experiment.has_node("HUD/SkillPanel"), "F6 combat experiment uses the same systems")
+	check(combat_experiment.character_state != null and combat_experiment.has_node("HUD/UnifiedCharacterMenu/Tabs/Skills/SkillPanel"), "F6 combat experiment uses the same systems")
 	combat_experiment.free()
 	var legacy := LegacyMain.instantiate()
 	root.add_child(legacy)

@@ -28,18 +28,23 @@ var _fighter: Fighter
 var _skills: Skills
 var _skill_id: StringName
 var _is_over_panel: Callable
+var _is_editing_menu_text: Callable
 
 
-func configure(fighter: Fighter, skills: Skills, skill_id: StringName, is_over_panel: Callable) -> void:
+func configure(fighter: Fighter, skills: Skills, skill_id: StringName, is_over_panel: Callable,
+		is_editing_menu_text: Callable) -> void:
 	_fighter = fighter
 	_skills = skills
 	_skill_id = skill_id
 	_is_over_panel = is_over_panel
+	_is_editing_menu_text = is_editing_menu_text
 	mouse_position = get_viewport().get_mouse_position()
 	get_window().focus_exited.connect(_on_focus_exited)
 
 
 func movement() -> Vector2:
+	if _is_editing_menu_text.call():
+		return Vector2.ZERO
 	return Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 
 
@@ -90,6 +95,8 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_released(INTERACTION_ACTION):
 		interaction_held = false
 		interaction_released = true
+	if event is InputEventKey and _is_editing_menu_text.call():
+		return
 	for action in GATHERING_INTERRUPTS:
 		if event.is_action_pressed(action):
 			_gathering_interrupt = true
@@ -97,7 +104,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _fighter.is_alive():
+	if not _fighter.is_alive() or (event is InputEventKey and _is_editing_menu_text.call()):
 		return
 	if event.is_action_pressed(&"combat_dodge"):
 		dodge_requested = true

@@ -32,10 +32,10 @@ func run_checks() -> void:
 
 
 func check_modes(world: World, wood: Site) -> void:
-	var button := world.get_node("HUD/InventoryPanel/Content/GatheringMode") as Button
-	tap(KEY_I)
+	var button := world.get_node("HUD/UnifiedCharacterMenu/Tabs/Inventory/InventoryPanel/Content/GatheringMode") as Button
+	tap(KEY_TAB)
 	check(button.is_visible_in_tree() and button.text.contains("토글형"), "Inventory exposes the default toggle setting")
-	tap(KEY_I)
+	tap(KEY_TAB)
 	world.actor.global_position = wood.global_position + Vector3.UP * 0.02 + Vector3.RIGHT * (wood.interaction_radius + 0.1)
 	await ticks(3)
 	tap(KEY_E)
