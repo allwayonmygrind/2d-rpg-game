@@ -2,21 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/skills/skill_panel.gd" id="1_panel"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 18.0
-content_margin_top = 14.0
-content_margin_right = 18.0
-content_margin_bottom = 14.0
-bg_color = Color(0.07, 0.10, 0.12, 0.98)
-border_width_left = 1
-border_width_top = 2
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.35, 0.59, 0.65, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_left = 8
-corner_radius_bottom_right = 8
+[ext_resource type="Theme" path="res://scenes/game/game_menu_theme.tres" id="2_theme"]
 
 [node name="SkillPanel" type="PanelContainer"]
 anchor_bottom = 1.0
@@ -25,7 +11,7 @@ offset_top = 104.0
 offset_right = 520.0
 offset_bottom = -24.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+theme = ExtResource("2_theme")
 script = ExtResource("1_panel")
 
 [node name="Content" type="VBoxContainer" parent="."]
@@ -35,8 +21,7 @@ theme_override_constants/separation = 8
 
 [node name="Title" type="Label" parent="Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.88, 1, 1)
-theme_override_font_sizes/font_size = 22
+theme_type_variation = &"Heading"
 text = "보유 스킬"
 
 [node name="Empty" type="Label" parent="Content"]
@@ -61,8 +46,7 @@ mouse_filter = 2
 
 [node name="MasteryTitle" type="Label" parent="Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.88, 1, 1)
-theme_override_font_sizes/font_size = 18
+theme_type_variation = &"SectionHeading"
 text = "카테고리 숙련도"
 
 [node name="MasteryScroll" type="ScrollContainer" parent="Content"]

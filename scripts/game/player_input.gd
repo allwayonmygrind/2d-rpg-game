@@ -52,7 +52,7 @@ func movement() -> Vector2:
 
 
 func guard_held() -> bool:
-	return not _blocks_gameplay.call() and not _guard_pressed_in_menu and Input.is_action_pressed(&"combat_guard")
+	return not _guard_pressed_in_menu and not _is_over_panel.call(mouse_position) and Input.is_action_pressed(&"combat_guard")
 
 
 func attack_held() -> bool:
@@ -92,12 +92,14 @@ func _on_focus_exited() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event.is_action(&"combat_guard"):
-		_guard_pressed_in_menu = event.is_action_pressed(&"combat_guard") and _blocks_gameplay.call()
-	if event.is_action_released(TRAINING_SLASH_ACTION):
-		skill_held = false
 	if event is InputEventMouse:
 		mouse_position = event.position
+	if event.is_action(&"combat_guard"):
+		_guard_pressed_in_menu = event.is_action_pressed(&"combat_guard") and _is_over_panel.call(mouse_position)
+		if _guard_pressed_in_menu:
+			return
+	if event.is_action_released(TRAINING_SLASH_ACTION):
+		skill_held = false
 	if event is InputEventMouseButton and event.is_action(&"basic_attack"):
 		# GUI가 클릭을 소비해도 누름의 시작 위치와 해제를 추적한다.
 		_attack_pressed_on_panel = event.pressed and _is_over_panel.call(event.position)

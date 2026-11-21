@@ -26,6 +26,7 @@ var _player: Fighter
 var _enemy: Fighter
 
 @onready var _menu: CharacterMenu = $UnifiedCharacterMenu
+@onready var _character_shade: ColorRect = $CharacterMenuShade
 @onready var _skill_panel: SkillPanel = $UnifiedCharacterMenu/MainLayout/LeftContent/Skills/SkillPanel
 @onready var _character_panel: CharacterPanel = $UnifiedCharacterMenu/MainLayout/LeftContent/Character/CharacterPanel
 @onready var _feedback: FloatingHitText = $HitText
@@ -37,6 +38,19 @@ var _enemy: Fighter
 @onready var _pickup_messages: PickupMessages = $PickupMessages
 @onready var escape_menu: EscapeMenu = $EscapeMenu
 @onready var _mastery_panel: MasteryPanel = $UnifiedCharacterMenu/MainLayout/LeftContent/Masteries/MasteryPanel
+
+
+func _ready() -> void:
+	_menu.visibility_changed.connect(_refresh_menu_hud)
+	escape_menu.visibility_changed.connect(_refresh_menu_hud)
+	_refresh_menu_hud()
+
+
+func _refresh_menu_hud() -> void:
+	_character_shade.visible = _menu.visible
+	var world_hud_visible := not _menu.visible and not escape_menu.visible
+	$Controls.visible = world_hud_visible
+	_region_status.visible = world_hud_visible and not _region_status.text.is_empty()
 
 
 func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor: CharacterBody3D,
@@ -87,7 +101,8 @@ func is_editing_menu_text() -> bool:
 
 
 func is_over_panel(point: Vector2) -> bool:
-	return blocks_gameplay() or (_menu.visible and _menu.get_global_rect().has_point(point))
+	# PlayerInput also polls held attacks, so GUI event consumption alone is insufficient.
+	return blocks_gameplay() or (_character_shade.visible and _character_shade.get_global_rect().has_point(point))
 
 
 func show_pickup(item: Item, quantity: int) -> void:
@@ -99,7 +114,7 @@ func show_pickup_failure() -> void:
 
 
 func show_region(region: Region) -> void:
-	_region_status.show()
+	_region_status.visible = not _menu.visible and not escape_menu.visible
 	if region == null:
 		_region_status.text = "지역 밖"
 	elif region.kind == Region.Kind.GENERATED:

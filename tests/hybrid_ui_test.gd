@@ -22,6 +22,9 @@ func run_checks() -> void:
 	var monster := world.get_node("Monster") as Monster
 	monster.set_physics_process(false)
 	var menu := world.get_node("HUD/UnifiedCharacterMenu") as Control
+	var shade := world.get_node("HUD/CharacterMenuShade") as ColorRect
+	var controls := world.get_node("HUD/Controls") as Control
+	var save_status := world.get_node("HUD/SaveStatus") as Label
 	var tabs := menu.get_node("MainLayout/LeftContent") as TabContainer
 	var right_inventory := menu.get_node("MainLayout/RightInventory") as ScrollContainer
 	var equipment_status := tabs.get_node("Equipment/EquipmentStatus") as Label
@@ -44,6 +47,8 @@ func run_checks() -> void:
 		check(not world.has_node("HUD/" + name), "No standalone 3D panel: " + name)
 	tap(KEY_TAB)
 	check(menu.visible and tabs.current_tab == 0 and character_panel.is_visible_in_tree(), "Tab opens character first")
+	check(shade.visible and not controls.visible and save_status.visible, "Tab dims the world and hides debug HUD while keeping save feedback")
+	check(shade.mouse_filter == Control.MOUSE_FILTER_STOP and shade.focus_mode == Control.FOCUS_NONE, "The overlay intercepts mouse presses without taking focus")
 	var repeated_tab := InputEventKey.new()
 	repeated_tab.keycode = KEY_TAB
 	repeated_tab.physical_keycode = KEY_TAB
@@ -77,6 +82,7 @@ func run_checks() -> void:
 	check(absf(world.actor.global_position.x - start.x) < 0.01, "Text editing does not also move the player")
 	tap(KEY_TAB)
 	check(not menu.visible and not search.has_focus(), "Focused search does not consume Tab or retain focus")
+	check(not shade.visible and controls.visible and save_status.visible, "Closing Tab restores the gameplay HUD")
 	tap(KEY_TAB)
 	check(tabs.current_tab == 0, "Reopen from the mastery page resets to character")
 	click_tab(tabs, 3)
@@ -155,7 +161,21 @@ func run_checks() -> void:
 	pointer(outside, true)
 	pointer(outside, false)
 	await ticks(3)
-	check(motion.visible, "A fresh click outside the panels still attacks")
+	check(not motion.visible, "A fresh click on the shaded world does not attack")
+	Input.action_press(&"combat_guard")
+	pointer(outside, true, MOUSE_BUTTON_RIGHT)
+	await ticks(3)
+	check(not world.player_fighter.guarding, "Right-click on the shaded world does not guard")
+	tap(KEY_TAB)
+	await ticks(3)
+	check(not world.player_fighter.guarding, "A held right-click started on the shade stays blocked after closing")
+	pointer(outside, false, MOUSE_BUTTON_RIGHT)
+	Input.action_release(&"combat_guard")
+	pointer(outside, true)
+	pointer(outside, false)
+	await ticks(3)
+	check(motion.visible, "A fresh click attacks again once the overlay closes")
+	tap(KEY_TAB)
 	await ticks(24)
 
 	monster.global_position = world.actor.global_position + Vector3.RIGHT * 1.9
@@ -212,9 +232,9 @@ func click_tab(tabs: TabContainer, index: int) -> void:
 	pointer(point, false)
 
 
-func pointer(point: Vector2, pressed: bool) -> void:
+func pointer(point: Vector2, pressed: bool, button := MOUSE_BUTTON_LEFT) -> void:
 	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_index = button
 	event.pressed = pressed
 	event.position = point
 	root.push_input(event, true)

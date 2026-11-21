@@ -32,6 +32,10 @@ func run_checks() -> void:
 	world.get_node("Monster").set_physics_process(false)
 	var menu := world.get_node("HUD/EscapeMenu") as Control
 	var character := world.get_node("HUD/UnifiedCharacterMenu") as Control
+	var controls := world.get_node("HUD/Controls") as Control
+	var save_status := world.get_node("HUD/SaveStatus") as Label
+	var panel := menu.get_node("Panel") as PanelContainer
+	var scroll := panel.get_node("Scroll") as ScrollContainer
 	var pages := menu.get_node("Panel/Scroll/Pages")
 	var mode := pages.get_node("Detail/Mode") as OptionButton
 	var inventory := character.get_node("MainLayout/RightInventory/Content/InventoryPanel")
@@ -46,13 +50,32 @@ func run_checks() -> void:
 	tap(KEY_TAB)
 	check(menu.visible and not character.visible and pages.get_node("Root").visible, "Esc opens its own menu and blocks Tab")
 	check(not paused, "The menu leaves the world clock running")
+	check(not controls.visible and save_status.visible and
+		(menu.get_node("Shade") as ColorRect).mouse_filter == Control.MOUSE_FILTER_STOP,
+		"Esc shades the world, hides debug HUD and keeps save feedback")
+	var root_width := panel.size.x
 	var scale_mode := root.content_scale_mode
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	root.size = Vector2i(480, 220)
+	root.size = Vector2i(640, 360)
+	await process_frame
+	check(root.get_visible_rect().encloses(panel.get_global_rect()) and
+		panel.get_global_rect().get_center().distance_to(root.get_visible_rect().get_center()) < 2.0,
+		"Top-level menu stays centered at 640x360")
 	pages.get_node("Root/OpenSettings").pressed.emit()
 	await process_frame
 	await process_frame
-	check((menu.get_node("Panel/Scroll") as ScrollContainer).get_v_scroll_bar().visible, "Short windows can scroll the settings categories")
+	var back := pages.get_node("Settings/Back") as Button
+	check(panel.size.x > root_width and root.get_visible_rect().encloses(panel.get_global_rect()) and
+		scroll.get_global_rect().encloses(back.get_global_rect()), "Wider settings and Back fit at 640x360")
+	root.size = Vector2i(480, 220)
+	await process_frame
+	await process_frame
+	check(scroll.get_v_scroll_bar().visible, "Short windows can scroll the settings categories")
+	back.grab_focus()
+	await process_frame
+	await process_frame
+	check(scroll.scroll_vertical > 0 and scroll.get_global_rect().encloses(back.get_global_rect()),
+		"Keyboard focus scrolls the Back button into reach")
 	root.size = Vector2i(1152, 648)
 	root.content_scale_mode = scale_mode
 	pages.get_node("Settings/Graphics").pressed.emit()
@@ -71,7 +94,7 @@ func run_checks() -> void:
 	check(pages.get_node("Main/Unavailable").is_visible_in_tree(), "Main menu destination explicitly pending")
 	tap(KEY_ESCAPE)
 	tap(KEY_ESCAPE)
-	check(not menu.visible, "Esc from top-level resumes gameplay")
+	check(not menu.visible and controls.visible and save_status.visible, "Esc from top-level resumes gameplay and restores HUD")
 
 	var wood := world.get_node("GatheringSites/Wood") as Node3D
 	world.actor.global_position = wood.global_position + Vector3.BACK * 0.5

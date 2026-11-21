@@ -2,14 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/inventory/inventory_panel.gd" id="1"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 12.0
-content_margin_top = 10.0
-content_margin_right = 12.0
-content_margin_bottom = 10.0
-bg_color = Color(0.071, 0.102, 0.118, 0.98)
-border_width_top = 2
-border_color = Color(0.65, 0.51, 0.31, 1)
+[ext_resource type="Theme" path="res://scenes/game/game_menu_theme.tres" id="2_theme"]
 
 [node name="InventoryPanel" type="PanelContainer"]
 anchor_left = 0.66
@@ -20,7 +13,7 @@ offset_top = -252.0
 offset_right = -24.0
 offset_bottom = -48.0
 mouse_filter = 0
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+theme = ExtResource("2_theme")
 script = ExtResource("1")
 
 [node name="Content" type="VBoxContainer" parent="."]
@@ -29,15 +22,16 @@ mouse_filter = 2
 
 [node name="Title" type="Label" parent="Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.8, 0.51, 1)
+theme_type_variation = &"Heading"
 text = "인벤토리"
 
 [node name="Items" type="ItemList" parent="Content"]
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 size_flags_vertical = 3
-focus_mode = 0
+focus_mode = 2
 
 [node name="Description" type="Label" parent="Content"]
 layout_mode = 2
+theme_type_variation = &"MutedLabel"
 autowrap_mode = 3

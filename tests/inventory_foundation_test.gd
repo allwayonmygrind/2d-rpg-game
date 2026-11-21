@@ -147,7 +147,12 @@ func test_world() -> void:
 	pointer(outside, true)
 	pointer(outside, false)
 	await ticks(3)
-	check(motion.visible, "A separate click outside the panels can attack")
+	check(not motion.visible, "The menu backdrop blocks a separate click outside the panels")
+	tap(KEY_TAB)
+	pointer(outside, true)
+	pointer(outside, false)
+	await ticks(3)
+	check(motion.visible, "A new click attacks after closing the menu")
 
 	world.player_fighter.take_hit(100, Vector2.RIGHT)
 	tap(KEY_E)

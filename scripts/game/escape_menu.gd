@@ -5,6 +5,7 @@ const Settings = preload("res://scripts/gathering/gathering_settings.gd")
 signal mode_requested(mode: Settings.Mode)
 signal save_requested(load_game: bool)
 
+@onready var _panel: PanelContainer = $Panel
 @onready var _pages: VBoxContainer = $Panel/Scroll/Pages
 @onready var _root: VBoxContainer = _pages.get_node("Root")
 @onready var _settings: VBoxContainer = _pages.get_node("Settings")
@@ -30,6 +31,7 @@ func _ready() -> void:
 	_mode.add_item("토글형", Settings.Mode.TOGGLE)
 	_mode.add_item("홀드형", Settings.Mode.HOLD)
 	_mode.item_selected.connect(func(index: int): mode_requested.emit(_mode.get_item_id(index)))
+	resized.connect(_layout_panel)
 	_show_page(_root)
 
 
@@ -77,3 +79,14 @@ func _show_page(page: VBoxContainer) -> void:
 		child.visible = child == page
 	_current = page
 	$Panel/Scroll.scroll_vertical = 0
+	_layout_panel()
+
+
+func _layout_panel() -> void:
+	var preferred := Vector2(548, 280)
+	if _current == _root:
+		preferred = Vector2(320, 288)
+	elif _current == _settings:
+		preferred.y = 352
+	_panel.size = preferred.min(size - Vector2(32, 52))
+	_panel.position = ((size - _panel.size) * 0.5).floor()
