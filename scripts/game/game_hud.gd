@@ -15,6 +15,7 @@ const InventoryPanel = preload("res://scripts/inventory/inventory_panel.gd")
 const Item = preload("res://data/items/item_definition.gd")
 const PickupMessages = preload("res://scripts/game/pickup_messages.gd")
 const GatheringSettings = preload("res://scripts/gathering/gathering_settings.gd")
+const MasteryPanel = preload("res://scripts/mastery/mastery_panel.gd")
 
 signal gathering_mode_requested
 
@@ -34,6 +35,7 @@ var _enemy: Fighter
 @onready var _inventory_panel: InventoryPanel = $InventoryPanel
 @onready var _pickup_messages: PickupMessages = $PickupMessages
 @onready var _gathering_mode: Button = $InventoryPanel/Content/GatheringMode
+@onready var _mastery_panel: MasteryPanel = $MasteryPanel
 
 
 func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor: CharacterBody3D,
@@ -46,12 +48,13 @@ func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor
 	_skill_panel.bind_skills(_state.skills)
 	_character_panel.bind_character(_state)
 	_inventory_panel.bind_inventory(inventory)
+	_mastery_panel.bind_masteries(_state.masteries)
 	_gathering_mode.pressed.connect(func(): gathering_mode_requested.emit())
 	_state.skills.changed.connect(_refresh_skill_status)
 	_player.hit_resolved.connect(_show_hit.bind(actor))
 	_enemy.hit_resolved.connect(_show_hit.bind(monster))
 	monster.respawned.connect(refresh_health)
-	$Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nSpace 회피  ·  V 카메라 각도  ·  I 인벤토리  ·  J 스킬창  ·  K 상태창"
+	$Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nSpace 회피  ·  V 카메라 각도  ·  I 인벤토리  ·  J 스킬창  ·  K 상태창  ·  M 숙련도"
 	_refresh_skill_status()
 	refresh_health()
 
@@ -66,12 +69,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"toggle_inventory_panel"):
 		_inventory_panel.visible = not _inventory_panel.visible
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"toggle_mastery_panel"):
+		_mastery_panel.visible = not _mastery_panel.visible
+		get_viewport().set_input_as_handled()
+
+
+func _input(event: InputEvent) -> void:
+	if _mastery_panel.visible and event.is_action_pressed(&"ui_cancel"):
+		_mastery_panel.hide()
+		get_viewport().set_input_as_handled()
 
 
 func is_over_panel(point: Vector2) -> bool:
 	return (_skill_panel.visible and _skill_panel.get_global_rect().has_point(point)) or \
 		(_character_panel.visible and _character_panel.get_global_rect().has_point(point)) or \
-		(_inventory_panel.visible and _inventory_panel.get_global_rect().has_point(point))
+		(_inventory_panel.visible and _inventory_panel.get_global_rect().has_point(point)) or \
+		(_mastery_panel.visible and _mastery_panel.get_global_rect().has_point(point))
 
 
 func show_pickup(item: Item, quantity: int) -> void:

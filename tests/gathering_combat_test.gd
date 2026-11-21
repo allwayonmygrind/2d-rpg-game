@@ -117,6 +117,7 @@ func check_payout_and_save() -> void:
 	var monster := world.get_node("Monster") as Monster
 	var skill := World.TRAINING_SLASH
 	var skills := world.character_state.skills
+	var masteries := world.character_state.masteries
 	var preview_log: Array[int] = []
 	world.gathering.gathered.connect(func(_item, _quantity, preview_xp): preview_log.append(preview_xp))
 	wood.global_position = ARENA + Vector3.RIGHT * 1.2
@@ -128,6 +129,8 @@ func check_payout_and_save() -> void:
 	await ticks(3)
 	check(world.inventory.get_quantity(&"test_wood") == 2 and wood.remaining == 8 and preview_log == [3],
 		"E still grants the full amount with no loss")
+	check(not skills.has_skill(skill.skill_id) and masteries.get_experience(&"woodcutting") == 6 and
+		masteries.get_experience(&"mining") == 0, "E grows the associated mastery before any skill is learned")
 
 	wood.action_interval = 0.2
 	tap(KEY_E)
@@ -149,6 +152,8 @@ func check_payout_and_save() -> void:
 	click(world.camera.unproject_position(ore.global_position + World.HIT_HEIGHT))
 	await ticks(25)
 	check(ore.remaining == 5 and world.inventory.get_quantity(&"test_stone") == 1, "Basic attack also harvests ore")
+	check(masteries.get_experience(&"woodcutting") == 10 and masteries.get_experience(&"mining") == 4,
+		"Basic harvesting awards four XP to each associated mastery once")
 	learn_slash(world)
 	ore.global_position = ARENA + Vector3(1.5, 0, 0.65)
 	monster.global_position = ARENA + Vector3.RIGHT * 2.0
@@ -163,6 +168,9 @@ func check_payout_and_save() -> void:
 		"A single Q grants one per site and loses four per site")
 	check(monster.fighter.health == 300 - skill.effects[0].damage and skills.get_skill_experience(skill.skill_id) == 5 and
 		skills.get_field_experience(skill.field) == 5, "Simultaneous monster and resource hits give existing Q XP only once")
+	check(masteries.get_experience(&"woodcutting") == 12 and masteries.get_experience(&"mining") == 6 and
+		masteries.get_experience(&"combat") == 3 and masteries.get_experience(&"swordsmanship") == 2,
+		"One Q grants mastery per successful harvest and one combat-and-sword award for actual monster damage")
 	tap(KEY_Q)
 	await ticks(48)
 	check(wood.remaining == 1 and skills.get_skill_experience(skill.skill_id) == 5, "Q cooldown prevents duplicate grants and XP")
@@ -171,7 +179,7 @@ func check_payout_and_save() -> void:
 	tap(KEY_F9)
 	await ticks(3)
 	var snapshot := world.save_slot.read_snapshot()
-	check(snapshot.get("version") == 4 and snapshot.get("resources") == {wood.save_id: "1", ore.save_id: "0"},
+	check(snapshot.get("version") == Slot.VERSION and snapshot.get("resources") == {wood.save_id: "1", ore.save_id: "0"},
 		"F9 records the actual remaining amounts after both attacks")
 	monster.global_position = Vector3(7.0, 0, 5.4)
 	aim(world, wood.global_position)
@@ -180,17 +188,22 @@ func check_payout_and_save() -> void:
 	check(wood.remaining == 0 and ore.remaining == 0 and world.inventory.get_quantity(&"test_wood") == 5 and
 		world.inventory.get_quantity(&"test_stone") == 2 and skills.get_skill_experience(skill.skill_id) == 6,
 		"Last unit is granted, exhausted ore pays nothing, and resource-only Q has the original practice XP")
+	check(masteries.get_experience(&"woodcutting") == 14 and masteries.get_experience(&"combat") == 3 and
+		skills.get_field_experience(skill.field) == 6, "An oak-only swing never adds combat mastery or double-counts skill category XP")
 	check(world.character_state.current_experience == 0, "Preview gathering XP does not modify character growth")
 	tap(KEY_F10)
 	await ticks(4)
 	check(wood.remaining == 1 and ore.remaining == 0 and world.inventory.get_quantity(&"test_wood") == 4 and
 		world.inventory.get_quantity(&"test_stone") == 2 and skills.get_skill_experience(skill.skill_id) == 5,
 		"F10 restores remaining resources, inventory, and the original skill XP")
+	check(world.character_state.masteries == masteries and masteries.get_experience(&"woodcutting") == 12,
+		"F10 restores the original mastery state in the existing model")
 
 	world.inventory.add_item(&"test_wood", Inventory.MAX_QUANTITY - 4)
 	click(world.camera.unproject_position(wood.global_position + World.HIT_HEIGHT))
 	await ticks(12)
 	check(wood.remaining == 1 and preview_log.size() == 6, "Failed inventory grant applies neither loss nor preview XP")
+	check(masteries.get_experience(&"woodcutting") == 12, "Failed inventory grant cannot award mastery XP")
 	for suffix in ["", ".tmp", ".bak"]:
 		var path: String = CombatTestSlot.COMBAT_TEST_PATH + suffix
 		if FileAccess.file_exists(path):

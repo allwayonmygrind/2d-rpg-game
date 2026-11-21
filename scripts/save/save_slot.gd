@@ -4,10 +4,11 @@ extends RefCounted
 const LEGACY_VERSION := 1
 const MONSTER_VERSION := 2
 const INVENTORY_VERSION := 3
-const VERSION := 4
+const RESOURCE_VERSION := 4
+const VERSION := 5
 const PATH := "user://save_foundation.json"
 const TEST_PATH := "user://save_foundation_test.json"
-const MAX_BYTES := 128 * 1024
+const MAX_BYTES := 2 * 1024 * 1024
 
 var error_message := ""
 var _path: String
@@ -23,19 +24,22 @@ func save_snapshot(character: Dictionary, world: Dictionary, monsters: Dictionar
 		"version": VERSION, "character": character, "world": world,
 		"monsters": monsters, "inventory": inventory, "resources": resources,
 	}
+	var content := JSON.stringify(snapshot, "", true, true)
+	if content.to_utf8_buffer().size() > MAX_BYTES:
+		error_message = "저장 파일이 너무 큽니다"
+		return false
 	var temporary := _path + ".tmp"
 	var backup := _path + ".bak"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
 		error_message = "임시 파일 열기 실패"
 		return false
-	var content := JSON.stringify(snapshot, "\t", true, true)
 	file.store_string(content)
 	file.flush()
 	var write_error := file.get_error()
 	file.close()
 	# 읽어 본 내용과 크기가 완전해야 기존 저장본을 옮긴다.
-	if write_error != OK or content.to_utf8_buffer().size() > MAX_BYTES or FileAccess.get_file_as_string(temporary) != content:
+	if write_error != OK or FileAccess.get_file_as_string(temporary) != content:
 		error_message = "임시 파일 작성 또는 검증 실패"
 		return false
 
@@ -80,8 +84,10 @@ func read_snapshot() -> Dictionary:
 		return _read_failure("몬스터 저장 데이터가 손상됐습니다")
 	if version >= INVENTORY_VERSION and not snapshot.get("inventory") is Dictionary:
 		return _read_failure("인벤토리 저장 데이터가 손상됐습니다")
-	if version == VERSION and not snapshot.get("resources") is Dictionary:
+	if version >= RESOURCE_VERSION and not snapshot.get("resources") is Dictionary:
 		return _read_failure("채집 자원 저장 데이터가 손상됐습니다")
+	if version == VERSION and not snapshot["character"].get("masteries") is Dictionary:
+		return _read_failure("숙련도 저장 데이터가 손상됐습니다")
 	return snapshot
 
 

@@ -18,6 +18,7 @@ const Inventory = preload("res://scripts/inventory/inventory.gd")
 const GatheringSite = preload("res://scripts/gathering/gathering_resource.gd")
 const GatheringController = preload("res://scripts/gathering/gathering_controller.gd")
 const GatheringSettings = preload("res://scripts/gathering/gathering_settings.gd")
+const MasteryPolicy = preload("res://scripts/mastery/test_mastery_policy.gd")
 const TEST_WOOD = preload("res://data/items/test_wood.tres")
 const TEST_STONE = preload("res://data/items/test_stone.tres")
 
@@ -67,6 +68,7 @@ func _ready() -> void:
 	_hud.bind(character_state, TRAINING_SLASH, camera, actor, player_fighter, _monster, inventory)
 	gathering = GatheringController.new(actor, inventory, gathering_settings)
 	gathering.gathered.connect(_hud.show_pickup.unbind(1))
+	gathering.harvest_completed.connect(_award_harvest_mastery)
 	gathering.payout_failed.connect(_hud.show_pickup_failure)
 	_hud.show_gathering_mode(gathering_settings.mode)
 	_hud.gathering_mode_requested.connect(_toggle_gathering_mode)
@@ -80,7 +82,18 @@ func _ready() -> void:
 		character_state.skills, $Actor/AttackMotion, TRAINING_SLASH)
 	_combat.result_changed.connect(_hud.refresh_health)
 	_combat.melee_impact.connect(gathering.harvest_impact.bind(_gathering_sites))
+	_combat.sword_hit_completed.connect(_award_combat_mastery)
 	player_fighter.defeated.connect(_on_player_defeated)
+
+
+func _award_harvest_mastery(item_id: StringName, method: GatheringController.Method) -> void:
+	var awards := MasteryPolicy.harvest_awards(item_id, method)
+	if not awards.is_empty():
+		character_state.masteries.award_action(awards)
+
+
+func _award_combat_mastery() -> void:
+	character_state.masteries.award_action(MasteryPolicy.SWORD_HIT_XP)
 
 
 func _physics_process(delta: float) -> void:
@@ -241,13 +254,17 @@ func load_game() -> bool:
 	if quantities == null:
 		_hud.show_save_status("불러오기 실패 · 인벤토리 저장 데이터가 손상됐습니다")
 		return false
-	var resources: Dictionary = snapshot["resources"] if snapshot["version"] == SaveSlot.VERSION else _resource_snapshot(true)
+	var resources: Dictionary = snapshot["resources"] if snapshot["version"] >= SaveSlot.RESOURCE_VERSION else _resource_snapshot(true)
 	if not _valid_resource_snapshot(resources):
 		_hud.show_save_status("불러오기 실패 · 채집 자원 저장 데이터가 손상됐습니다")
 		return false
 
 	# 캐릭터도 내부 검증을 마친 뒤에만 적용한다. UI에는 전체 복원이 끝난 뒤 알린다.
-	if not character_state.restore_snapshot(snapshot["character"], _save_skill_definitions, false):
+	var character: Dictionary = snapshot["character"]
+	if snapshot["version"] < SaveSlot.VERSION:
+		character = character.duplicate()
+		character.erase("masteries")
+	if not character_state.restore_snapshot(character, _save_skill_definitions, false):
 		_hud.show_save_status("불러오기 실패 · 캐릭터 데이터가 손상됐습니다")
 		return false
 	_regions.restore_seeds(world)
@@ -266,6 +283,7 @@ func load_game() -> bool:
 	_relocate_and_refresh(world["position"])
 	_hud.show_region(_regions.active_region)
 	character_state.skills.changed.emit()
+	character_state.masteries.changed.emit()
 	if inventory_changed:
 		inventory.changed.emit()
 	_hud.show_save_status("불러오기 완료")

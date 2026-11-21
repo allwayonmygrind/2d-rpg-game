@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_world.tscn" id="1_world"]
 [ext_resource type="Script" path="res://scripts/game/game_world.gd" id="2_combat"]
@@ -19,6 +19,7 @@
 [ext_resource type="Resource" path="res://data/items/test_wood.tres" id="16_wood"]
 [ext_resource type="Resource" path="res://data/items/test_stone.tres" id="17_stone"]
 [ext_resource type="Script" path="res://scripts/game/pickup_messages.gd" id="18_pickup_messages"]
+[ext_resource type="PackedScene" path="res://scenes/mastery_panel.tscn" id="19_mastery"]
 
 [sub_resource type="StandardMaterial3D" id="Material_warning"]
 transparency = 1
@@ -180,3 +181,6 @@ grow_vertical = 0
 mouse_filter = 2
 theme = SubResource("Theme_pickup_messages")
 script = ExtResource("18_pickup_messages")
+
+[node name="MasteryPanel" parent="HUD" instance=ExtResource("19_mastery")]
+visible = false

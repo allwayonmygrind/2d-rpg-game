@@ -11,9 +11,11 @@ const Rules = preload("res://scripts/combat/combat_rules.gd")
 const Space = preload("res://scripts/experiments/hybrid_combat_space.gd")
 
 const INTERACTION_PREVIEW_XP := 3
+enum Method { INTERACTION, BASIC, SKILL }
 
 ## 시험용 XP는 성공한 지급을 비교하기 위한 값이며 캐릭터에 기록하지 않는다.
 signal gathered(item: Item, quantity: int, preview_xp: int)
+signal harvest_completed(item_id: StringName, method: Method)
 signal payout_failed
 
 var target: Site
@@ -55,26 +57,29 @@ func advance(delta: float, offered: Site, input: PlayerInput, interrupted: bool)
 	if _elapsed < target.action_interval:
 		return
 	_elapsed -= target.action_interval
-	if not _grant(target, target.units_per_action, 0, INTERACTION_PREVIEW_XP) or not target.can_harvest():
+	if not _grant(target, target.units_per_action, 0, INTERACTION_PREVIEW_XP, Method.INTERACTION) or not target.can_harvest():
 		stop()
 
 
 func harvest_impact(facing: Vector2, reach: float, half_angle: float, effect: MeleeEffect, sites: Node3D) -> void:
 	stop()
 	var profile := _basic_profile
+	var method := Method.BASIC
 	if effect != null:
 		profile = effect.gathering_profile if effect.gathering_profile != null else _skill_profile
+		method = Method.SKILL
 	var minimum_dot := cos(deg_to_rad(half_angle))
 	for site: Site in sites.get_children():
 		var offset := Space.horizontal(site.global_position - _actor.global_position)
 		if site.has_resources() and Rules.is_in_melee_arc(offset, facing, reach, minimum_dot) and site.has_clear_path_from(_actor):
-			_grant(site, profile.quantity, profile.loss, profile.preview_xp)
+			_grant(site, profile.quantity, profile.loss, profile.preview_xp, method)
 
 
-func _grant(site: Site, requested_quantity: int, loss: int, preview_xp: int) -> bool:
+func _grant(site: Site, requested_quantity: int, loss: int, preview_xp: int, method: Method) -> bool:
 	var quantity := site.harvest(_inventory, requested_quantity, loss)
 	if quantity == 0:
 		payout_failed.emit()
 		return false
 	gathered.emit(site.item, quantity, preview_xp)
+	harvest_completed.emit(site.item.item_id, method)
 	return true

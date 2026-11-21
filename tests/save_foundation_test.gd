@@ -61,6 +61,7 @@ func write_partial(world: World) -> void:
 	check(state.restore_snapshot(fixture, {}), "Base stat fixture is valid")
 	state.level = 6
 	state.current_experience = BIG_XP
+	check(state.masteries.award_action({&"woodcutting": BIG_XP}), "Large mastery XP can be saved")
 	state.grant_stat_points(9)
 	state.invest_stat_points(&"STR", 2)
 	state.set_stat_adjustment(&"STR", State.Source.TRAINING, 4)
@@ -99,9 +100,13 @@ func write_partial(world: World) -> void:
 	check(saved.get("monsters", {}).get(monster.save_id, {}).get("hp") == MONSTER_HP, "F9 records the injured monster under its stable ID")
 	check((world.get_node("HUD/SaveStatus") as Label).text.contains("저장 완료"), "HUD confirms save")
 	check(saved.get("character", {}).get("experience") == str(BIG_XP), "64-bit XP is preserved as decimal")
+	check(saved.get("character", {}).get("masteries") == {"woodcutting": str(BIG_XP)}, "F9 saves mastery XP as a sparse decimal map")
 	check(not saved.get("character", {}).get("stats", {}).has("temporary"), "Temporary modifiers are excluded")
 
 	var original := FileAccess.get_file_as_string(Slot.TEST_PATH)
+	check(not world.save_slot.save_snapshot(state.save_snapshot(), {}, {}, {}, {"too_large": "x".repeat(Slot.MAX_BYTES)}) and
+		world.save_slot.error_message.contains("너무 큽니다") and FileAccess.get_file_as_string(Slot.TEST_PATH) == original,
+		"An oversized write leaves the original save intact")
 	var blocked_path := Slot.TEST_PATH + ".tmp"
 	check(DirAccess.make_dir_absolute(blocked_path) == OK, "Test blocks the temporary file path")
 	check(not world.save_game() and FileAccess.get_file_as_string(Slot.TEST_PATH) == original, "Write failure keeps old save bytes")
@@ -122,6 +127,7 @@ func restore_partial(world: World) -> void:
 	key(KEY_F10)
 	await ticks(3)
 	check(world.character_state == state and state.skills == skills, "Bound state objects are reused")
+	check(state.masteries.get_experience(&"woodcutting") == BIG_XP, "V5 mastery XP restores exactly in another process")
 	check(world.inventory.get_quantity(&"test_wood") == BIG_XP and world.inventory.get_quantity(&"test_stone") == 4, "V4 restores exact item quantities in a new process")
 	check(wood.remaining == 6 and ore.remaining == 0, "Restart restores resources without replenishing them")
 	check(world.actor.global_position.distance_to(FIXED_POSITION) < 0.02, "Load restores fixed-region position")
@@ -207,6 +213,7 @@ func restore_full(world: World) -> void:
 	check(skills.get_skill_experience(id) == 43, "Loaded skill can be used normally")
 
 	var valid := world.save_slot.read_snapshot()
+	test_mastery_restore_rules(world, monster, regions, valid)
 	test_resource_restore_rules(world, monster, regions, valid)
 	test_inventory_restore_rules(world, monster, regions, valid)
 	await test_monster_restore_rules(world, monster, valid, home)
@@ -237,6 +244,9 @@ func restore_full(world: World) -> void:
 	write_raw(JSON.stringify(rejected))
 	check(not world.load_game(), "Unknown skill ID is refused")
 	check(state.save_snapshot() == previous and world.actor.global_position == current_position and regions.generated_region.seed == REGION_SEED, "Failed loads do not change position, state or layout")
+	write_raw("x".repeat(Slot.MAX_BYTES + 1))
+	check(not world.load_game() and world.save_slot.error_message.contains("너무 큽니다") and state.save_snapshot() == previous,
+		"An oversized read is rejected before restoring state")
 	for suffix in ["", ".bak"]:
 		DirAccess.remove_absolute(Slot.TEST_PATH + suffix)
 
@@ -313,8 +323,10 @@ func test_monster_restore_rules(world: World, monster: Monster, saved: Dictionar
 	legacy.erase("monsters")
 	legacy.erase("inventory")
 	legacy.erase("resources")
+	legacy["character"].erase("masteries")
 	write_raw(JSON.stringify(legacy))
 	check(world.load_game() and world.actor.global_position.is_equal_approx(player_position) and monster.save_snapshot() == observed and world.inventory.get_item_ids().is_empty() and resources_at_defaults(world), "Version 1 restores player and world, keeps the monster, clears inventory and resets resources")
+	check(world.character_state.masteries.save_snapshot().is_empty(), "V1 initializes mastery at Lv.0")
 
 
 func test_inventory_restore_rules(world: World, monster: Monster, regions: Regions, saved: Dictionary) -> void:
@@ -341,10 +353,12 @@ func test_inventory_restore_rules(world: World, monster: Monster, regions: Regio
 	v2["version"] = Slot.MONSTER_VERSION
 	v2.erase("inventory")
 	v2.erase("resources")
+	v2["character"].erase("masteries")
 	v2["monsters"][monster.save_id]["facing"] = [1, 0]
 	var v2_content := JSON.stringify(v2)
 	write_raw(v2_content)
 	check(world.load_game() and world.inventory.get_item_ids().is_empty() and monster.fighter.facing == Vector2.RIGHT and resources_at_defaults(world), "Version 2 clears inventory, resets resources and still restores the monster")
+	check(world.character_state.masteries.save_snapshot().is_empty(), "V2 initializes mastery at Lv.0")
 	check(FileAccess.get_file_as_string(Slot.TEST_PATH) == v2_content, "Loading a legacy save does not rewrite it")
 	write_raw(JSON.stringify(saved))
 	check(world.load_game() and world.inventory.save_snapshot() == inventory, "The current save remains loadable")
@@ -357,7 +371,7 @@ func test_resource_restore_rules(world: World, monster: Monster, regions: Region
 	var inventory := world.inventory.save_snapshot()
 	var monster_state := monster.save_snapshot()
 	var position := world.actor.global_position
-	check(wood.remaining == 6 and not ore.can_harvest(), "V4 backup also restores depleted resources")
+	check(wood.remaining == 6 and not ore.can_harvest(), "Current backup also restores depleted resources")
 	for invalid: Variant in [null, [], {}, {"unknown": "6", ore.save_id: "0"},
 			{wood.save_id: "-1", ore.save_id: "0"}, {wood.save_id: "11", ore.save_id: "0"},
 			{wood.save_id: 6, ore.save_id: "0"}, {wood.save_id: "6"}]:
@@ -377,12 +391,53 @@ func test_resource_restore_rules(world: World, monster: Monster, regions: Region
 	var v3 := saved.duplicate(true)
 	v3["version"] = Slot.INVENTORY_VERSION
 	v3.erase("resources")
+	v3["character"].erase("masteries")
 	var content := JSON.stringify(v3)
 	write_raw(content)
 	check(world.load_game() and world.inventory.save_snapshot() == inventory and resources_at_defaults(world), "Version 3 retains inventory and initializes resources")
+	check(world.character_state.masteries.save_snapshot().is_empty(), "V3 initializes mastery at Lv.0")
 	check(FileAccess.get_file_as_string(Slot.TEST_PATH) == content, "Loading v3 does not rewrite it")
 	write_raw(JSON.stringify(saved))
-	check(world.load_game() and wood.remaining == 6 and ore.remaining == 0, "Reload v4 restores the saved resource amounts")
+	check(world.load_game() and wood.remaining == 6 and ore.remaining == 0, "Reload restores the saved resource amounts")
+
+
+func test_mastery_restore_rules(world: World, monster: Monster, regions: Regions, saved: Dictionary) -> void:
+	var wood := world.get_node("GatheringSites/Wood") as Site
+	var state := world.character_state.save_snapshot()
+	var inventory := world.inventory.save_snapshot()
+	var monster_state := monster.save_snapshot()
+	var position := world.actor.global_position
+	for invalid: Variant in [null, [], {"unknown": "1"}, {"woodcutting": "-1"}, {"woodcutting": 9},
+			{"woodcutting": "0"}, {"woodcutting": "9223372036854775808"}]:
+		var rejected := saved.duplicate(true)
+		rejected["character"]["masteries"] = invalid
+		rejected["character"]["level"] = "99"
+		rejected["character"]["skills"]["xp"][String(World.TRAINING_SLASH.skill_id)] = "400"
+		rejected["world"]["seed"] = "7"
+		rejected["monsters"][monster.save_id]["facing"] = [1, 0]
+		rejected["inventory"] = {"test_wood": "1"}
+		rejected["resources"][wood.save_id] = "1"
+		write_raw(JSON.stringify(rejected))
+		check(not world.load_game(), "Reject invalid mastery data: %s" % str(invalid))
+	var missing := saved.duplicate(true)
+	missing["character"].erase("masteries")
+	write_raw(JSON.stringify(missing))
+	check(not world.load_game(), "V5 requires masteries")
+	check(world.character_state.save_snapshot() == state and world.inventory.save_snapshot() == inventory and
+		monster.save_snapshot() == monster_state and world.actor.global_position == position and
+		regions.world_seed == WORLD_SEED and wood.remaining == 6, "Invalid mastery leaves all live state unchanged")
+
+	var v4 := saved.duplicate(true)
+	v4["version"] = Slot.RESOURCE_VERSION
+	v4["character"].erase("masteries")
+	var content := JSON.stringify(v4)
+	write_raw(content)
+	check(world.load_game() and world.character_state.masteries.save_snapshot().is_empty() and
+		world.character_state.skills.get_skill_experience(World.TRAINING_SLASH.skill_id) == 42 and wood.remaining == 6,
+		"V4 keeps skills and resources without converting category XP into masteries")
+	check(FileAccess.get_file_as_string(Slot.TEST_PATH) == content, "Reading v4 does not rewrite its data")
+	write_raw(JSON.stringify(saved))
+	check(world.load_game() and world.character_state.masteries.get_experience(&"woodcutting") == BIG_XP, "V5 restores mastery after legacy loading")
 
 
 func resources_at_defaults(world: World) -> bool:

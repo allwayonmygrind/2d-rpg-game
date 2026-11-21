@@ -19,6 +19,7 @@ const DODGE_DURATION := 0.19
 const DODGE_COOLDOWN := 0.65
 
 signal result_changed(result: String)
+signal sword_hit_completed
 signal melee_impact(facing: Vector2, reach: float, half_angle: float, effect: MeleeSkillEffect)
 
 var _actor: CharacterBody3D
@@ -173,6 +174,8 @@ func _resolve_attack() -> void:
 	if effect != null:
 		var experience := effect.hit_xp if applied > 0 else effect.practice_xp
 		_skills.record_skill_experience(_skill_id, experience)
+	if applied > 0:
+		sword_hit_completed.emit()
 	melee_impact.emit(_swing_facing, reach, half_angle, effect)
 
 

@@ -3,6 +3,7 @@ extends RefCounted
 
 const Definition = preload("res://data/character_definition.gd")
 const CharacterSkills = preload("res://scripts/skills/character_skills.gd")
+const CharacterMasteries = preload("res://scripts/mastery/character_masteries.gd")
 const SaveValues = preload("res://scripts/save/save_values.gd")
 const MAX_INT: int = 9223372036854775807
 
@@ -17,6 +18,7 @@ const SAVED_SOURCES := {
 
 ## 캐릭터에 귀속되는 스킬 성장 상태. 전투 중 체력이나 부활과 독립적이다.
 var skills := CharacterSkills.new()
+var masteries := CharacterMasteries.new()
 
 var level: int = 1:
 	set(value):
@@ -101,11 +103,15 @@ func save_snapshot() -> Dictionary:
 	return {
 		"level": str(level), "experience": str(current_experience),
 		"unspent_points": str(_unspent_points), "stats": sources, "skills": skills.save_snapshot(),
+		"masteries": masteries.save_snapshot(),
 	}
 
 
 ## 모든 값이 유효할 때만 같은 상태 객체에 적용하고 임시 보정을 비운다.
 func restore_snapshot(snapshot: Dictionary, definitions: Dictionary, notify := true) -> bool:
+	var mastery_xp: Variant = masteries.validate_snapshot(snapshot.get("masteries", {}))
+	if mastery_xp == null:
+		return false
 	if not SaveValues.is_integer(snapshot.get("level"), 1) or \
 			not SaveValues.is_integer(snapshot.get("experience"), 0) or \
 			not SaveValues.is_integer(snapshot.get("unspent_points"), 0):
@@ -138,6 +144,8 @@ func restore_snapshot(snapshot: Dictionary, definitions: Dictionary, notify := t
 	current_experience = int(snapshot["experience"])
 	_unspent_points = int(snapshot["unspent_points"])
 	_values = restored
+	masteries.apply_validated_snapshot(mastery_xp)
 	if notify:
 		skills.changed.emit()
+		masteries.changed.emit()
 	return true

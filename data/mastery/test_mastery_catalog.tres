@@ -1,0 +1,62 @@
+[gd_resource type="Resource" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://data/mastery/mastery_registry.gd" id="1"]
+[ext_resource type="Script" path="res://data/mastery/mastery_definition.gd" id="2"]
+[ext_resource type="Script" path="res://data/mastery/mastery_category.gd" id="3"]
+
+[sub_resource type="Resource" id="Basic"]
+script = ExtResource("3")
+category_id = &"basic"
+display_name = "기본"
+
+[sub_resource type="Resource" id="Battle"]
+script = ExtResource("3")
+category_id = &"battle"
+display_name = "전투"
+
+[sub_resource type="Resource" id="woodcutting"]
+script = ExtResource("2")
+mastery_id = &"woodcutting"
+display_name = "벌목"
+description = "나무 자원을 채집하는 숙련도."
+category = SubResource("Basic")
+
+[sub_resource type="Resource" id="mining"]
+script = ExtResource("2")
+mastery_id = &"mining"
+display_name = "채광"
+description = "광석 자원을 채집하는 숙련도."
+category = SubResource("Basic")
+
+[sub_resource type="Resource" id="cooking"]
+script = ExtResource("2")
+mastery_id = &"cooking"
+display_name = "요리"
+description = "재료를 조리하는 숙련도."
+category = SubResource("Basic")
+
+[sub_resource type="Resource" id="combat"]
+script = ExtResource("2")
+mastery_id = &"combat"
+display_name = "전투"
+description = "유효한 전투 행동을 쌓는 숙련도."
+category = SubResource("Battle")
+
+[sub_resource type="Resource" id="swordsmanship"]
+script = ExtResource("2")
+mastery_id = &"swordsmanship"
+display_name = "검술"
+description = "검을 사용하는 숙련도."
+category = SubResource("Battle")
+
+[sub_resource type="Resource" id="magic"]
+script = ExtResource("2")
+mastery_id = &"magic"
+display_name = "마법"
+description = "마법을 사용하는 숙련도."
+category = SubResource("Battle")
+
+[resource]
+script = ExtResource("1")
+xp_per_level = 10
+definitions = Array[ExtResource("2")]([SubResource("woodcutting"), SubResource("mining"), SubResource("cooking"), SubResource("combat"), SubResource("swordsmanship"), SubResource("magic")])
