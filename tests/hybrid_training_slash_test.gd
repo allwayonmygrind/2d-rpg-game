@@ -25,7 +25,10 @@ func run_tests() -> void:
 	var motion := actor.get_node("AttackMotion") as Node3D
 	var trail := motion.get_node("Trail") as MeshInstance3D
 	var feedback := world.get_node("HUD/HitText")
-	check(skills.has_skill(id) and hud.text.contains("Lv.1") and hud.text.contains("누적 0 XP"), "Hybrid test begins with the existing skill learned")
+	var station := world.get_node("TrainingStation")
+	for step in range(definition.required_learning_progress):
+		station.train(skills)
+	check(skills.has_skill(id) and hud.text.contains("Lv.1") and hud.text.contains("누적 0 XP"), "Training unlocks the existing skill for combat regression checks")
 	await ticks(3)
 
 	monster.global_position = actor.global_position + Vector3(2.65, 0, 0)

@@ -4,6 +4,7 @@ extends CharacterBody3D
 const Fighter = preload("res://scripts/experiments/hybrid_fighter.gd")
 const Space = preload("res://scripts/experiments/hybrid_combat_space.gd")
 const Rules = preload("res://scripts/combat/combat_rules.gd")
+const AttackWarning = preload("res://scripts/experiments/hybrid_attack_warning.gd")
 
 enum State { IDLE, WANDER, ALERT, CHASE, ATTACK, RETURN, DEFEATED }
 
@@ -11,6 +12,7 @@ const DETECTION_RANGE := 4.6
 const LOSE_RANGE := 6.5
 const HOME_LIMIT := 8.4
 const ATTACK_REACH := 1.15
+const ATTACK_HALF_ANGLE := 55.0
 const ATTACK_DAMAGE := 18
 const ATTACK_INTERVAL := 0.8
 const WINDUP := 0.34
@@ -33,6 +35,7 @@ var _patrol_index := 0
 var _return_points: Array[Vector3] = []
 
 @onready var _collision: CollisionShape3D = $Collision
+@onready var _attack_warning: AttackWarning = $AttackWarning
 
 
 func _ready() -> void:
@@ -106,9 +109,9 @@ func _pursue(distance: float) -> void:
 				return
 			_cooldown = ATTACK_INTERVAL
 			var offset := Space.horizontal(target.global_position - global_position)
-			if distance <= ATTACK_REACH and Rules.is_in_melee_arc(offset, fighter.facing, ATTACK_REACH, cos(deg_to_rad(55.0))):
-				target_fighter.take_hit(ATTACK_DAMAGE, -offset.normalized())
 			_set_state(State.CHASE)
+			if distance <= ATTACK_REACH and Rules.is_in_melee_arc(offset, fighter.facing, ATTACK_REACH, cos(deg_to_rad(ATTACK_HALF_ANGLE))):
+				target_fighter.take_hit(ATTACK_DAMAGE, -offset.normalized())
 
 
 func _face(point: Vector3) -> void:
@@ -134,6 +137,10 @@ func _advance_patrol() -> void:
 func _set_state(next: State, wait := 0.0) -> void:
 	state = next
 	_wait = wait
+	if state == State.ATTACK:
+		_attack_warning.begin(self, target, fighter.facing, ATTACK_REACH, ATTACK_HALF_ANGLE)
+	else:
+		_attack_warning.hide()
 	if sprite == null:
 		return
 	sprite.position.y = Space.HIT_HEIGHT.y + (0.13 if state == State.ATTACK else 0.0)

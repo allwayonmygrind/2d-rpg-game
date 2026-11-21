@@ -1,10 +1,19 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_world.tscn" id="1_world"]
 [ext_resource type="Script" path="res://scripts/experiments/hybrid_combat.gd" id="2_combat"]
 [ext_resource type="Script" path="res://scripts/combat/floating_hit_text.gd" id="3_feedback"]
 [ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_attack_motion.tscn" id="4_motion"]
 [ext_resource type="Script" path="res://scripts/experiments/hybrid_monster.gd" id="5_monster"]
+[ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_training_station.tscn" id="6_station"]
+[ext_resource type="Resource" path="res://data/skills/test_training_slash.tres" id="7_skill"]
+[ext_resource type="Script" path="res://scripts/experiments/hybrid_attack_warning.gd" id="8_warning"]
+
+[sub_resource type="StandardMaterial3D" id="Material_warning"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+cull_mode = 2
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_monster"]
 radius = 0.29
@@ -40,6 +49,13 @@ script = ExtResource("5_monster")
 position = Vector3(0, 0.6, 0)
 shape = SubResource("CapsuleShape3D_monster")
 
+[node name="AttackWarning" type="MeshInstance3D" parent="Monster"]
+visible = false
+position = Vector3(0, 0.83, 0)
+material_override = SubResource("Material_warning")
+cast_shadow = 0
+script = ExtResource("8_warning")
+
 [node name="AimMarker" type="MeshInstance3D" parent="." index="9"]
 mesh = SubResource("SphereMesh_aim")
 cast_shadow = 0
@@ -50,6 +66,10 @@ cast_shadow = 0
 visible = false
 mesh = SubResource("BoxMesh_guard")
 cast_shadow = 0
+
+[node name="TrainingStation" parent="." index="11" instance=ExtResource("6_station")]
+position = Vector3(-3.6, 0, 3.6)
+skill = ExtResource("7_skill")
 
 [node name="CombatStatus" type="Label" parent="HUD/Controls" index="2"]
 theme_override_colors/font_color = Color(1, 0.73, 0.68, 1)

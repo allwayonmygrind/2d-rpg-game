@@ -12,6 +12,7 @@ const DefenseProfile = preload("res://scripts/combat/defense_profile.gd")
 const SkillDefinition = preload("res://data/skills/skill_definition.gd")
 const MeleeSkillEffect = preload("res://data/skills/melee_skill_effect.gd")
 const TRAINING_SLASH = preload("res://data/skills/test_training_slash.tres")
+const TrainingStation = preload("res://scripts/experiments/hybrid_training_station.gd")
 
 const ATTACK_REACH := 2.25
 # 기존 2D 기본 공격 사거리 74px를 3D 실험 기본 공격 거리로 환산한다.
@@ -29,6 +30,7 @@ var player_fighter := Fighter.new(100, DefenseProfile.new())
 var _cooldown := 0.0
 var _attack_pending := false
 var _skill_pending := false
+var _training_requested := false
 var _skill_cooldown := 0.0
 var _training_effect: MeleeSkillEffect
 var _skill_swing := false
@@ -51,6 +53,7 @@ var _spawn: Vector3
 @onready var _feedback: FloatingHitText = $HUD/HitText
 @onready var _combat_status: Label = $HUD/Controls/CombatStatus
 @onready var _skill_status: Label = $HUD/Controls/SkillStatus
+@onready var _training_station: TrainingStation = $TrainingStation
 
 
 func _ready() -> void:
@@ -59,9 +62,6 @@ func _ready() -> void:
 	_mouse_position = get_viewport().get_mouse_position()
 	character_state = CharacterState.new(PLAYER_DEFINITION)
 	_training_effect = TRAINING_SLASH.effects[0] as MeleeSkillEffect
-	# 이 실험에 한해 기존 학습 요구량을 채워 습득한 상태로 시작한다.
-	character_state.skills.add_learning_progress(TRAINING_SLASH, TRAINING_SLASH.required_learning_progress)
-	character_state.skills.try_acquire(TRAINING_SLASH)
 	character_state.skills.changed.connect(_update_skill_status)
 	_update_skill_status()
 	_spawn = actor.global_position
@@ -76,7 +76,7 @@ func _ready() -> void:
 	_monster.respawned.connect(_update_status)
 	player_fighter.hit_resolved.connect(_show_hit.bind(actor))
 	player_fighter.defeated.connect(_on_player_defeated)
-	$HUD/Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nQ 훈련 베기  ·  Space 회피  ·  V 카메라 각도"
+	$HUD/Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nSpace 회피  ·  V 카메라 각도"
 	_update_status()
 
 
@@ -104,6 +104,7 @@ func _physics_process(delta: float) -> void:
 	_handle_attack_requests()
 	var movement := _dodge_direction * DODGE_SPEED if player_fighter.evading else direction * MOVE_SPEED
 	_move_actor(movement, delta)
+	_update_training()
 	var shown_facing := _swing_facing if _attack_elapsed >= 0.0 else player_fighter.facing
 	_aim_marker.global_position = actor.global_position + Vector3(shown_facing.x, 0.08, shown_facing.y) * 0.88
 	_attack_motion.show_pose(_attack_elapsed, _swing_facing)
@@ -135,9 +136,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		_dodge_requested = true
 	elif event.is_action_pressed(&"training_slash"):
 		_skill_pending = true
+	elif event.is_action_pressed(&"train_skill"):
+		_training_requested = true
 	elif event is InputEventMouseButton and event.is_action_pressed(&"basic_attack"):
 		_click_position = event.position
 		_attack_pending = true
+
+
+func _update_training() -> void:
+	var skills := character_state.skills
+	var can_train := not skills.has_skill(TRAINING_SLASH.skill_id) and _training_station.can_reach(actor)
+	if can_train and _training_requested:
+		_training_station.train(skills)
+	_training_requested = false
+	_training_station.prompt.visible = can_train and not skills.has_skill(TRAINING_SLASH.skill_id)
 
 
 func _update_aim(screen_point: Vector2) -> void:
@@ -254,12 +266,14 @@ func _on_player_defeated() -> void:
 	_cooldown = 0.0
 	_skill_cooldown = 0.0
 	_skill_pending = false
+	_training_requested = false
 	_attack_elapsed = -1.0
 	_attack_pending = false
 	actor.velocity = Vector3.ZERO
 	_attack_motion.hide()
 	_guard_marker.hide()
 	_aim_marker.hide()
+	_training_station.prompt.hide()
 	_player_sprite.modulate = Color("#625662")
 
 
@@ -278,6 +292,11 @@ func _update_status(result := "") -> void:
 func _update_skill_status() -> void:
 	var skills := character_state.skills
 	var id: StringName = TRAINING_SLASH.skill_id
+	if not skills.has_skill(id):
+		_skill_status.text = "%s 학습  %d / %d  ·  왼쪽 훈련대" % [
+			TRAINING_SLASH.display_name, skills.get_learning_progress(id), TRAINING_SLASH.required_learning_progress,
+		]
+		return
 	var categories := PackedStringArray([
 		"%s %d XP" % [TRAINING_SLASH.field, skills.get_field_experience(TRAINING_SLASH.field)],
 		"%s %d XP" % [TRAINING_SLASH.subfield, skills.get_subfield_experience(TRAINING_SLASH.field, TRAINING_SLASH.subfield)],

@@ -1,0 +1,49 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/experiments/hybrid_training_station.gd" id="1_station"]
+
+[sub_resource type="StandardMaterial3D" id="Material_wood"]
+albedo_color = Color(0.52, 0.31, 0.18, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Material_straw"]
+albedo_color = Color(0.92, 0.62, 0.27, 1)
+roughness = 0.86
+
+[sub_resource type="BoxMesh" id="BoxMesh_base"]
+material = SubResource("Material_wood")
+size = Vector3(0.8, 0.16, 0.66)
+
+[sub_resource type="BoxMesh" id="BoxMesh_post"]
+material = SubResource("Material_wood")
+size = Vector3(0.24, 1.12, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pad"]
+material = SubResource("Material_straw")
+size = Vector3(0.64, 0.45, 0.34)
+
+[node name="TrainingStation" type="Node3D"]
+script = ExtResource("1_station")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.08, 0)
+mesh = SubResource("BoxMesh_base")
+
+[node name="Post" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.65, 0)
+mesh = SubResource("BoxMesh_post")
+
+[node name="Pad" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.99, 0)
+mesh = SubResource("BoxMesh_pad")
+
+[node name="Prompt" type="Label3D" parent="."]
+visible = false
+position = Vector3(0, 1.55, 0)
+billboard = 1
+pixel_size = 0.009
+modulate = Color(1, 0.84, 0.53, 1)
+outline_modulate = Color(0.1, 0.09, 0.08, 1)
+text = "E  훈련 베기 연습"
+font_size = 34
+outline_size = 8
