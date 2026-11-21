@@ -16,6 +16,8 @@ const TrainingStation = preload("res://scripts/experiments/hybrid_training_stati
 const SkillPanel = preload("res://scripts/skills/skill_panel.gd")
 const CharacterPanel = preload("res://scripts/character_panel.gd")
 
+const TRAINING_SLASH_ACTION := &"training_slash"
+const TRAINING_SLASH_REPEATS_WHILE_HELD := true
 const ATTACK_REACH := 2.25
 # 기존 2D 기본 공격 사거리 74px를 3D 실험 기본 공격 거리로 환산한다.
 const WORLD_UNITS_PER_PIXEL := ATTACK_REACH / 74.0
@@ -33,6 +35,7 @@ var _cooldown := 0.0
 var _attack_pending := false
 var _attack_pressed_on_panel := false
 var _skill_pending := false
+var _skill_held := false
 var _training_requested := false
 var _skill_cooldown := 0.0
 var _training_effect: MeleeSkillEffect
@@ -83,6 +86,7 @@ func _ready() -> void:
 	_monster.respawned.connect(_update_status)
 	player_fighter.hit_resolved.connect(_show_hit.bind(actor))
 	player_fighter.defeated.connect(_on_player_defeated)
+	get_window().focus_exited.connect(_clear_skill_input)
 	$HUD/Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nSpace 회피  ·  V 카메라 각도  ·  J 스킬창  ·  K 상태창"
 	_update_status()
 
@@ -135,6 +139,9 @@ func _update_defense(delta: float, direction: Vector2) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# UI가 키 해제를 소비해도 반복은 즉시 해제한다. 짧은 탭의 1회 요청은 남긴다.
+	if event.is_action_released(TRAINING_SLASH_ACTION):
+		_skill_held = false
 	if event is InputEventMouse:
 		_mouse_position = event.position
 	if event is InputEventMouseButton and event.is_action(&"basic_attack"):
@@ -155,8 +162,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"combat_dodge"):
 		_dodge_requested = true
-	elif event.is_action_pressed(&"training_slash"):
-		_skill_pending = true
+	elif event.is_action_pressed(TRAINING_SLASH_ACTION):
+		if character_state.skills.has_skill(TRAINING_SLASH.skill_id) and not player_fighter.evading and not _dodge_requested and not Input.is_action_pressed(&"combat_guard"):
+			_skill_pending = true
+			_skill_held = TRAINING_SLASH_REPEATS_WHILE_HELD
 	elif event.is_action_pressed(&"train_skill"):
 		_training_requested = true
 	elif event is InputEventMouseButton and event.is_action_pressed(&"basic_attack") and not _attack_pressed_on_panel:
@@ -193,15 +202,16 @@ func _handle_attack_requests() -> void:
 	# 각 입력은 자체 재사용 대기시간을 따르며, 모션만 한 번에 하나씩 재생한다.
 	if player_fighter.guarding or player_fighter.evading:
 		_attack_pending = false
-		_skill_pending = false
+		_clear_skill_input()
 		return
-	if _skill_cooldown > 0.0:
+	var skill_ready := is_zero_approx(_skill_cooldown)
+	if not skill_ready:
 		_skill_pending = false
 	if _cooldown > 0.0:
 		_attack_pending = false
 	if _attack_elapsed >= 0.0:
 		return
-	if _skill_pending:
+	if skill_ready and (_skill_pending or _skill_held):
 		_skill_pending = false
 		_update_aim(_mouse_position)
 		# 실제 적중 결과로 XP를 결정하므로 시작 시에는 XP를 주지 않는다.
@@ -213,6 +223,11 @@ func _handle_attack_requests() -> void:
 			_update_aim(_click_position)
 		_attack_pending = false
 		_start_attack(false)
+
+
+func _clear_skill_input() -> void:
+	_skill_pending = false
+	_skill_held = false
 
 
 func _begin_training_slash(_definition: SkillDefinition, _level: int) -> bool:
@@ -292,7 +307,7 @@ func _on_player_defeated() -> void:
 	_dodge_cooldown = 0.0
 	_cooldown = 0.0
 	_skill_cooldown = 0.0
-	_skill_pending = false
+	_clear_skill_input()
 	_training_requested = false
 	_attack_elapsed = -1.0
 	_attack_pending = false
