@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Scene = preload("res://scenes/experiments/hybrid_combat.tscn")
-const World = preload("res://scripts/experiments/hybrid_combat.gd")
+const Scene = preload("res://scenes/game/game_world.tscn")
+const World = preload("res://scripts/game/game_world.gd")
 const Monster = preload("res://scripts/experiments/hybrid_monster.gd")
 const Rules = preload("res://scripts/combat/combat_rules.gd")
 

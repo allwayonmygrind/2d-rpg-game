@@ -1,6 +1,9 @@
 extends SceneTree
 
 const Experiment = preload("res://scenes/experiments/hybrid_world.tscn")
+const GameWorld = preload("res://scripts/game/game_world.gd")
+const CombatExperiment = preload("res://scenes/experiments/hybrid_combat.tscn")
+const LegacyMain = preload("res://scenes/main.tscn")
 
 var failures := 0
 
@@ -10,6 +13,21 @@ func _initialize() -> void:
 
 
 func run_tests() -> void:
+	var startup_path: String = ProjectSettings.get_setting("application/run/main_scene")
+	check(startup_path == "res://scenes/game/game_world.tscn", "F5 selects the formal 3D start scene")
+	var game := (load(startup_path) as PackedScene).instantiate() as GameWorld
+	root.add_child(game)
+	check(game.character_state != null and game.camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "Formal start loads data and an orthographic camera")
+	game.free()
+	var combat_experiment := CombatExperiment.instantiate() as GameWorld
+	root.add_child(combat_experiment)
+	check(combat_experiment.character_state != null and combat_experiment.has_node("HUD/SkillPanel"), "F6 combat experiment uses the same systems")
+	combat_experiment.free()
+	var legacy := LegacyMain.instantiate()
+	root.add_child(legacy)
+	check(legacy is Node2D and legacy.has_node("Player"), "Legacy 2D scene still loads independently")
+	legacy.free()
+
 	var world := Experiment.instantiate() as Node3D
 	root.add_child(world)
 	var actor := world.get_node("Actor") as CharacterBody3D
@@ -17,7 +35,6 @@ func run_tests() -> void:
 	var camera := world.get_node("Camera3D") as Camera3D
 	var wall := world.get_node("Terrain/OcclusionWall") as StaticBody3D
 	var light := world.get_node("KeyLight") as DirectionalLight3D
-	check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/main.tscn", "Existing main scene remains the entry point")
 	check(camera.current and camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "Orthographic experiment camera")
 	check(sprite.texture != null and sprite.billboard == BaseMaterial3D.BILLBOARD_ENABLED and sprite.alpha_cut != SpriteBase3D.ALPHA_CUT_DISABLED, "Original 2D sprite is a depth-tested billboard")
 	check(light.shadow_enabled and world.get_node("WestLight") is OmniLight3D and world.get_node("EastLight") is OmniLight3D, "3D lighting and shadows configured")

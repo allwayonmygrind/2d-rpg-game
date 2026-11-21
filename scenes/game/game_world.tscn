@@ -1,0 +1,107 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_world.tscn" id="1_world"]
+[ext_resource type="Script" path="res://scripts/game/game_world.gd" id="2_combat"]
+[ext_resource type="Script" path="res://scripts/combat/floating_hit_text.gd" id="3_feedback"]
+[ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_attack_motion.tscn" id="4_motion"]
+[ext_resource type="Script" path="res://scripts/experiments/hybrid_monster.gd" id="5_monster"]
+[ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_training_station.tscn" id="6_station"]
+[ext_resource type="Resource" path="res://data/skills/test_training_slash.tres" id="7_skill"]
+[ext_resource type="Script" path="res://scripts/experiments/hybrid_attack_warning.gd" id="8_warning"]
+[ext_resource type="PackedScene" path="res://scenes/skill_panel.tscn" id="9_skill_panel"]
+[ext_resource type="PackedScene" path="res://scenes/character_panel.tscn" id="10_character_panel"]
+
+[ext_resource type="Script" path="res://scripts/game/player_input.gd" id="11_input"]
+[ext_resource type="Script" path="res://scripts/game/game_hud.gd" id="12_hud"]
+
+[sub_resource type="StandardMaterial3D" id="Material_warning"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+cull_mode = 2
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_monster"]
+radius = 0.29
+height = 1.2
+
+[sub_resource type="StandardMaterial3D" id="Material_aim"]
+shading_mode = 0
+albedo_color = Color(0.62, 0.94, 1, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_aim"]
+material = SubResource("Material_aim")
+radius = 0.07
+height = 0.14
+
+[sub_resource type="StandardMaterial3D" id="Material_guard"]
+shading_mode = 0
+albedo_color = Color(0.33, 0.74, 1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_guard"]
+material = SubResource("Material_guard")
+size = Vector3(0.64, 0.66, 0.09)
+
+[node name="GameWorld" instance=ExtResource("1_world")]
+script = ExtResource("2_combat")
+
+[node name="Monster" type="CharacterBody3D" parent="." index="8"]
+position = Vector3(1.25, 0, 1.1)
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("5_monster")
+
+[node name="Collision" type="CollisionShape3D" parent="Monster"]
+position = Vector3(0, 0.6, 0)
+shape = SubResource("CapsuleShape3D_monster")
+
+[node name="AttackWarning" type="MeshInstance3D" parent="Monster"]
+visible = false
+position = Vector3(0, 0.83, 0)
+material_override = SubResource("Material_warning")
+cast_shadow = 0
+script = ExtResource("8_warning")
+
+[node name="AimMarker" type="MeshInstance3D" parent="." index="9"]
+mesh = SubResource("SphereMesh_aim")
+cast_shadow = 0
+
+[node name="AttackMotion" parent="Actor" index="2" instance=ExtResource("4_motion")]
+
+[node name="GuardMarker" type="MeshInstance3D" parent="." index="10"]
+visible = false
+mesh = SubResource("BoxMesh_guard")
+cast_shadow = 0
+
+[node name="TrainingStation" parent="." index="11" instance=ExtResource("6_station")]
+position = Vector3(-3.6, 0, 3.6)
+skill = ExtResource("7_skill")
+
+[node name="PlayerInput" type="Node" parent="." index="12"]
+script = ExtResource("11_input")
+
+[node name="HUD" parent="." index="7"]
+script = ExtResource("12_hud")
+
+[node name="CombatStatus" type="Label" parent="HUD/Controls" index="2"]
+theme_override_colors/font_color = Color(1, 0.73, 0.68, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.10, 0.15, 1)
+theme_override_constants/outline_size = 5
+
+[node name="HitText" type="Node2D" parent="HUD" index="1"]
+script = ExtResource("3_feedback")
+
+[node name="SkillStatus" type="Label" parent="HUD/Controls" index="3"]
+theme_override_colors/font_color = Color(1, 0.79, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.10, 0.15, 1)
+theme_override_constants/outline_size = 5
+
+[node name="SkillPanel" parent="HUD" index="2" instance=ExtResource("9_skill_panel")]
+visible = false
+anchor_right = 0.5
+offset_top = 160.0
+offset_right = -8.0
+
+[node name="CharacterPanel" parent="HUD" index="3" instance=ExtResource("10_character_panel")]
+visible = false
+anchor_left = 0.66
+offset_left = 0.0

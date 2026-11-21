@@ -19,3 +19,10 @@ func can_reach(learner: CharacterBody3D) -> bool:
 func train(skills: Skills) -> void:
 	if skills.add_learning_progress(skill, 1):
 		skills.try_acquire(skill)
+
+
+func update_interaction(learner: CharacterBody3D, skills: Skills, requested: bool) -> void:
+	var can_train := skill != null and not skills.has_skill(skill.skill_id) and can_reach(learner)
+	if can_train and requested:
+		train(skills)
+	prompt.visible = can_train and not skills.has_skill(skill.skill_id)

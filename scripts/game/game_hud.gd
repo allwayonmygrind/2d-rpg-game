@@ -1,0 +1,97 @@
+extends CanvasLayer
+## 3D 전투 결과와 공통 캐릭터 데이터를 화면에 표시한다.
+
+const CharacterState = preload("res://scripts/character_state.gd")
+const SkillDefinition = preload("res://data/skills/skill_definition.gd")
+const SkillPanel = preload("res://scripts/skills/skill_panel.gd")
+const CharacterPanel = preload("res://scripts/character_panel.gd")
+const FloatingHitText = preload("res://scripts/combat/floating_hit_text.gd")
+const Fighter = preload("res://scripts/experiments/hybrid_fighter.gd")
+const Monster = preload("res://scripts/experiments/hybrid_monster.gd")
+const Space = preload("res://scripts/experiments/hybrid_combat_space.gd")
+
+var _state: CharacterState
+var _skill: SkillDefinition
+var _camera: Camera3D
+var _player: Fighter
+var _enemy: Fighter
+
+@onready var _skill_panel: SkillPanel = $SkillPanel
+@onready var _character_panel: CharacterPanel = $CharacterPanel
+@onready var _feedback: FloatingHitText = $HitText
+@onready var _combat_status: Label = $Controls/CombatStatus
+@onready var _skill_status: Label = $Controls/SkillStatus
+
+
+func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor: CharacterBody3D,
+		player: Fighter, monster: Monster) -> void:
+	_state = state
+	_skill = skill
+	_camera = camera
+	_player = player
+	_enemy = monster.fighter
+	_skill_panel.bind_skills(_state.skills)
+	_character_panel.bind_character(_state)
+	_state.skills.changed.connect(_refresh_skill_status)
+	_player.hit_resolved.connect(_show_hit.bind(actor))
+	_enemy.hit_resolved.connect(_show_hit.bind(monster))
+	monster.respawned.connect(refresh_health)
+	$Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nSpace 회피  ·  V 카메라 각도  ·  J 스킬창  ·  K 상태창"
+	_refresh_skill_status()
+	refresh_health()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"toggle_skill_panel"):
+		_skill_panel.visible = not _skill_panel.visible
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"toggle_character_panel"):
+		_character_panel.visible = not _character_panel.visible
+		get_viewport().set_input_as_handled()
+
+
+func is_over_panel(point: Vector2) -> bool:
+	return (_skill_panel.visible and _skill_panel.get_global_rect().has_point(point)) or \
+		(_character_panel.visible and _character_panel.get_global_rect().has_point(point))
+
+
+func _show_hit(applied: int, outcome: Fighter.Outcome, body: CharacterBody3D) -> void:
+	var message := str(applied)
+	var color := Color("#ff9a88")
+	if outcome == Fighter.Outcome.GUARDED:
+		message = "방어 %d" % applied
+		color = Color("#ffe08a")
+	elif outcome == Fighter.Outcome.EVADED:
+		message = "회피"
+		color = Color("#aceaff")
+	_feedback.show_feedback(message, color, _camera.unproject_position(body.global_position + Space.HIT_HEIGHT))
+	refresh_health()
+
+
+func refresh_health(result := "") -> void:
+	_combat_status.text = "플레이어 HP  %d / %d  ·  몬스터 HP  %d / %d" % [
+		_player.health, _player.max_health, _enemy.health, _enemy.max_health,
+	]
+	if not result.is_empty():
+		_combat_status.text += "  ·  " + result
+
+
+func _refresh_skill_status() -> void:
+	var skills := _state.skills
+	var id := _skill.skill_id
+	if not skills.has_skill(id):
+		_skill_status.text = "%s 학습  %d / %d  ·  왼쪽 훈련대" % [
+			_skill.display_name, skills.get_learning_progress(id), _skill.required_learning_progress,
+		]
+		return
+	var categories := PackedStringArray([
+		"%s %d XP" % [_skill.field, skills.get_field_experience(_skill.field)],
+		"%s %d XP" % [_skill.subfield, skills.get_subfield_experience(_skill.field, _skill.subfield)],
+	])
+	var functions := PackedStringArray()
+	for category in _skill.functions:
+		functions.append("%s %d XP" % [category, skills.get_function_experience(category)])
+	_skill_status.text = "Q %s  ·  Lv.%d  ·  누적 %d XP\n%s\n%s" % [
+		_skill.display_name, skills.get_skill_level(id), skills.get_skill_experience(id),
+		"  ·  ".join(categories), "  ·  ".join(functions),
+	]
