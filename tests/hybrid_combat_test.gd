@@ -20,7 +20,8 @@ func run_tests() -> void:
 	var monster := world.get_node("Monster") as Monster
 	monster.set_physics_process(false)
 	var feedback := world.get_node("HUD/HitText")
-	var status := world.get_node("HUD/Controls/CombatStatus") as Label
+	var results: Array[String] = []
+	world._combat.result_changed.connect(results.append)
 	var motion := actor.get_node("AttackMotion") as Node3D
 	var weapon := motion.get_node("Weapon") as Node3D
 	var trail := motion.get_node("Trail") as MeshInstance3D
@@ -51,7 +52,7 @@ func run_tests() -> void:
 	await ticks(3)
 	check(weapon.rotation.y < starting_pose and monster.fighter.health == monster.fighter.max_health, "Windup turns the blade before impact")
 	await ticks(6)
-	check(monster.fighter.health == monster.fighter.max_health and status.text.contains("빗나감"), "Clicking away from the monster misses")
+	check(monster.fighter.health == monster.fighter.max_health and results.has("빗나감"), "Clicking away from the monster misses")
 	check(feedback.get_child_count() == 0, "Miss generates no damage label")
 	check(trail.visible and weapon.rotation.y > starting_pose, "Blade sweeps forward with an active trail")
 	await ticks(4)
@@ -64,7 +65,7 @@ func run_tests() -> void:
 	check(monster.fighter.health == monster.fighter.max_health and feedback.get_child_count() == 0, "Aimed attack causes no damage before the swing")
 	click(aim_left)
 	await ticks(9)
-	check(monster.fighter.health == monster.fighter.max_health - Rules.BASIC_DAMAGE and status.text.contains("적중"), "Clicking toward the monster applies damage")
+	check(monster.fighter.health == monster.fighter.max_health - Rules.BASIC_DAMAGE and results.has("적중"), "Clicking toward the monster applies damage")
 	check(feedback.get_child_count() == 1 and (feedback.get_child(0) as Label).text == str(Rules.BASIC_DAMAGE), "Hit shows the actual HP loss")
 	click(camera.unproject_position(monster.global_position + HybridCombat.HIT_HEIGHT))
 	await ticks(2)
@@ -76,7 +77,7 @@ func run_tests() -> void:
 	await ticks(3)
 	click(camera.unproject_position(monster.global_position + HybridCombat.HIT_HEIGHT))
 	await ticks(11)
-	check(monster.fighter.health == monster.fighter.max_health - Rules.BASIC_DAMAGE and status.text.contains("엄폐"), "Wall blocks an in-range hit")
+	check(monster.fighter.health == monster.fighter.max_health - Rules.BASIC_DAMAGE and results.has("엄폐로 차단됨"), "Wall blocks an in-range hit")
 
 	await ticks(25)
 	monster.fighter.health = 7

@@ -18,7 +18,7 @@ func run_checks() -> void:
 	var actor := world.actor
 	var monster := world.get_node("Monster") as Monster
 	var station := world.get_node("TrainingStation") as Station
-	var status := world.get_node("HUD/Controls/SkillStatus") as Label
+	var status := world.get_node("HUD/GameplayHUD/StatusStack/Missions/Entry/SkillStatus") as Label
 	var motion := actor.get_node("AttackMotion") as Node3D
 	var skills := world.character_state.skills
 	var id: StringName = World.TRAINING_SLASH.skill_id

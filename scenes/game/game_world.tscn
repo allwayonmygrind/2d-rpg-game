@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_world.tscn" id="1_world"]
 [ext_resource type="Script" path="res://scripts/game/game_world.gd" id="2_combat"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/experiments/hybrid_attack_warning.gd" id="8_warning"]
 [ext_resource type="PackedScene" path="res://scenes/unified_character_menu.tscn" id="9_menu"]
 [ext_resource type="PackedScene" path="res://scenes/game/escape_menu.tscn" id="19_escape"]
+[ext_resource type="PackedScene" path="res://scenes/game/gameplay_hud.tscn" id="20_gameplay_hud"]
 
 [ext_resource type="Script" path="res://scripts/game/player_input.gd" id="11_input"]
 [ext_resource type="Script" path="res://scripts/game/game_hud.gd" id="12_hud"]
@@ -113,58 +114,57 @@ action_interval = 1.0
 [node name="HUD" parent="." index="7"]
 script = ExtResource("12_hud")
 
-[node name="CombatStatus" type="Label" parent="HUD/Controls" index="2"]
-theme_override_colors/font_color = Color(1, 0.73, 0.68, 1)
-theme_override_colors/font_outline_color = Color(0.08, 0.10, 0.15, 1)
-theme_override_constants/outline_size = 5
+[node name="Controls" parent="HUD" index="0"]
+visible = false
 
 [node name="HitText" type="Node2D" parent="HUD" index="1"]
 script = ExtResource("3_feedback")
 
-[node name="SkillStatus" type="Label" parent="HUD/Controls" index="3"]
-theme_override_colors/font_color = Color(1, 0.79, 0.55, 1)
-theme_override_colors/font_outline_color = Color(0.08, 0.10, 0.15, 1)
-theme_override_constants/outline_size = 5
-
 [node name="RegionStatus" type="Label" parent="HUD" index="2"]
 visible = false
-anchor_left = 1.0
+anchor_left = 0.62
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -340.0
-offset_top = -38.0
-offset_right = -18.0
-offset_bottom = -12.0
+offset_top = -30.0
+offset_right = -16.0
+offset_bottom = -8.0
+grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.9, 0.94, 0.81, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.10, 0.15, 1)
 theme_override_constants/outline_size = 5
 horizontal_alignment = 2
+autowrap_mode = 3
 
-[node name="SaveStatus" type="Label" parent="HUD" index="3"]
-visible = false
-z_index = 2
+[node name="LeftFooter" type="VBoxContainer" parent="HUD" index="3"]
 anchor_top = 1.0
+anchor_right = 0.58
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -25.0
-offset_bottom = -4.0
+offset_top = -8.0
+offset_bottom = -8.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="PickupMessages" type="VBoxContainer" parent="HUD/LeftFooter"]
+layout_mode = 2
+mouse_filter = 2
+theme = SubResource("Theme_pickup_messages")
+script = ExtResource("18_pickup_messages")
+
+[node name="SaveStatus" type="Label" parent="HUD/LeftFooter"]
+visible = false
+z_index = 2
+layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.9, 0.94, 0.81, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.10, 0.15, 1)
 theme_override_constants/outline_size = 5
+autowrap_mode = 3
 
-[node name="PickupMessages" type="VBoxContainer" parent="HUD"]
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -33.0
-offset_bottom = -33.0
-grow_vertical = 0
-mouse_filter = 2
-theme = SubResource("Theme_pickup_messages")
-script = ExtResource("18_pickup_messages")
+[node name="GameplayHUD" parent="HUD" instance=ExtResource("20_gameplay_hud")]
 
 [node name="CharacterMenuShade" type="ColorRect" parent="HUD"]
 visible = false

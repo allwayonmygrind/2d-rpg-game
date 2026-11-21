@@ -102,7 +102,7 @@ func write_partial(world: World) -> void:
 	check(saved.get("inventory") == {"test_wood": str(BIG_XP), "test_stone": "4"}, "F9 writes exact inventory quantities")
 	check(saved.get("resources") == {wood.save_id: "6", ore.save_id: "0"}, "F9 writes partial and exhausted sites")
 	check(saved.get("monsters", {}).get(monster.save_id, {}).get("hp") == MONSTER_HP, "F9 records the injured monster under its stable ID")
-	check((world.get_node("HUD/SaveStatus") as Label).text.contains("저장 완료"), "HUD confirms save")
+	check((world.get_node("HUD/LeftFooter/SaveStatus") as Label).text.contains("저장 완료"), "HUD confirms save")
 	check(saved.get("character", {}).get("experience") == str(BIG_XP), "64-bit XP is preserved as decimal")
 	check(saved.get("character", {}).get("masteries") == {"woodcutting": str(BIG_XP)}, "F9 saves mastery XP as a sparse decimal map")
 	check(not saved.get("character", {}).get("stats", {}).has("temporary"), "Temporary modifiers are excluded")
@@ -157,8 +157,13 @@ func restore_partial(world: World) -> void:
 	check(state.get_stat_value(&"STR", State.Source.TEMPORARY_MODIFIER) == 0 and state.get_total_stat(&"STR") == 13, "Temporary modifiers do not restore")
 	var id := World.TRAINING_SLASH.skill_id
 	check(skills.get_learning_progress(id) == 2 and not skills.has_skill(id), "Partial learning restored without unlocking")
-	var skill_hud := world.get_node("HUD/Controls/SkillStatus") as Label
+	var skill_hud := world.get_node("HUD/GameplayHUD/StatusStack/Missions/Entry/SkillStatus") as Label
 	check(skill_hud.text.contains("2 / 3"), "Learning HUD refreshes")
+	var player_hud := world.get_node("HUD/GameplayHUD/StatusStack/PlayerState")
+	check((player_hud.get_node("Level") as Label).text == "레벨 6", "Gameplay HUD restores the saved level")
+	var health_bar := player_hud.get_node("HealthRow/HealthBar") as ProgressBar
+	check(health_bar.value == world.player_fighter.health and health_bar.max_value == world.player_fighter.max_health,
+		"Gameplay health bar matches restored live HP")
 	await process_frame
 	await process_frame
 	check((tabs.get_node("Character/CharacterPanel").get_node("%LevelValue") as Label).text == "6", "Character tab refreshes after load")

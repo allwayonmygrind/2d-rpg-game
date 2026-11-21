@@ -57,8 +57,9 @@ func test_world() -> void:
 	var panel := menu.get_node("MainLayout/RightInventory/Content/InventoryPanel") as Control
 	var list := panel.get_node("Content/Items") as ItemList
 	var description := panel.get_node("Content/Description") as Label
-	var messages := world.get_node("HUD/PickupMessages") as VBoxContainer
-	var save_status := world.get_node("HUD/SaveStatus") as Label
+	var messages := world.get_node("HUD/LeftFooter/PickupMessages") as VBoxContainer
+	var save_status := world.get_node("HUD/LeftFooter/SaveStatus") as Label
+	world.get_node("HUD").show_save_status("저장 완료")
 	var save_hint := save_status.text
 	var motion := world.actor.get_node("AttackMotion") as Node3D
 	var skills := world.character_state.skills

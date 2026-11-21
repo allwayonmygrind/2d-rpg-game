@@ -1,6 +1,8 @@
 extends RefCounted
 ## 캐릭터 한 명의 실행 중 상태. 캐릭터마다 새 인스턴스를 만든다.
 
+signal level_changed
+
 const Definition = preload("res://data/character_definition.gd")
 const CharacterSkills = preload("res://scripts/skills/character_skills.gd")
 const CharacterMasteries = preload("res://scripts/mastery/character_masteries.gd")
@@ -22,8 +24,9 @@ var masteries := CharacterMasteries.new()
 
 var level: int = 1:
 	set(value):
-		if value >= 1:
+		if value >= 1 and level != value:
 			level = value
+			level_changed.emit()
 
 var current_experience: int = 0:
 	set(value):

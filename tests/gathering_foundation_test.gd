@@ -89,7 +89,7 @@ func check_ore(world: World, ore: Site) -> void:
 			if world.inventory.get_quantity(&"test_stone") >= quantity:
 				break
 			await physics_frame
-		var message := world.get_node_or_null("HUD/PickupMessages/test_stone") as Label
+		var message := world.get_node_or_null("HUD/LeftFooter/PickupMessages/test_stone") as Label
 		check(world.inventory.get_quantity(&"test_stone") == quantity and ore.remaining == 7 - quantity and
 			message != null and message.text == "돌 +%d" % quantity, "Ore payout and HUD agree at %d" % quantity)
 	check(world.gathering.target == null and ore.prompt.text.contains("고갈"), "Depletion stops automatically")

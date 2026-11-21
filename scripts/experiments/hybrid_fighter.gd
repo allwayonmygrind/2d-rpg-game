@@ -6,11 +6,20 @@ const DefenseProfile = preload("res://scripts/combat/defense_profile.gd")
 
 enum Outcome { DAMAGE, GUARDED, EVADED }
 
+signal health_changed
 signal hit_resolved(applied: int, outcome: Outcome)
 signal defeated
 
-var max_health: int
-var health: int
+var max_health: int:
+	set(value):
+		if max_health != value:
+			max_health = value
+			health_changed.emit()
+var health: int:
+	set(value):
+		if health != value:
+			health = value
+			health_changed.emit()
 var facing := Vector2(0, -1)
 var guarding := false
 var evading := false

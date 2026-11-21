@@ -52,10 +52,6 @@ text = "게임 계속하기"
 layout_mode = 2
 text = "설정"
 
-[node name="OpenSave" type="Button" parent="Panel/Scroll/Pages/Root"]
-layout_mode = 2
-text = "저장 및 불러오기"
-
 [node name="OpenMain" type="Button" parent="Panel/Scroll/Pages/Root"]
 layout_mode = 2
 text = "메인 메뉴로"
@@ -128,37 +124,6 @@ text = "설정 준비 중"
 autowrap_mode = 3
 
 [node name="Back" type="Button" parent="Panel/Scroll/Pages/Detail"]
-layout_mode = 2
-text = "뒤로"
-
-[node name="Save" type="VBoxContainer" parent="Panel/Scroll/Pages"]
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Title" type="Label" parent="Panel/Scroll/Pages/Save"]
-layout_mode = 2
-theme_type_variation = &"Heading"
-text = "저장 및 불러오기"
-autowrap_mode = 3
-
-[node name="TitleDivider" type="HSeparator" parent="Panel/Scroll/Pages/Save"]
-layout_mode = 2
-
-[node name="Write" type="Button" parent="Panel/Scroll/Pages/Save"]
-layout_mode = 2
-text = "저장 (F9)"
-
-[node name="Read" type="Button" parent="Panel/Scroll/Pages/Save"]
-layout_mode = 2
-text = "불러오기 (F10)"
-
-[node name="Status" type="Label" parent="Panel/Scroll/Pages/Save"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-autowrap_mode = 3
-
-[node name="Back" type="Button" parent="Panel/Scroll/Pages/Save"]
 layout_mode = 2
 text = "뒤로"
 

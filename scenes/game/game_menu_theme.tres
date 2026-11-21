@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=16 format=3]
+[gd_resource type="Theme" load_steps=18 format=3]
 
 [sub_resource type="StyleBoxFlat" id="Frame"]
 content_margin_left = 14.0
@@ -210,6 +210,25 @@ corner_radius_top_right = 4
 corner_radius_bottom_left = 4
 corner_radius_bottom_right = 4
 
+[sub_resource type="StyleBoxFlat" id="HealthTrack"]
+bg_color = Color(0.042, 0.066, 0.106, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.23, 0.31, 0.43, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="HealthFill"]
+bg_color = Color(0.82, 0.23, 0.28, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
 [resource]
 default_font_size = 16
 PanelContainer/styles/panel = SubResource("Surface")
@@ -304,3 +323,16 @@ VScrollBar/styles/grabber_highlight = SubResource("GrabberHover")
 VScrollBar/styles/grabber_pressed = SubResource("GrabberHover")
 VBoxContainer/constants/separation = 8
 HBoxContainer/constants/separation = 8
+HudHealthBar/base_type = &"ProgressBar"
+HudHealthBar/styles/background = SubResource("HealthTrack")
+HudHealthBar/styles/fill = SubResource("HealthFill")
+HudText/base_type = &"Label"
+HudText/colors/font_color = Color(0.91, 0.94, 0.98, 1)
+HudText/colors/font_outline_color = Color(0.045, 0.06, 0.09, 0.94)
+HudText/constants/outline_size = 4
+HudText/font_sizes/font_size = 14
+HudTextAction/base_type = &"Button"
+HudTextAction/colors/font_color = Color(0.81, 0.87, 0.95, 1)
+HudTextAction/colors/font_outline_color = Color(0.045, 0.06, 0.09, 0.94)
+HudTextAction/constants/outline_size = 4
+HudTextAction/font_sizes/font_size = 12

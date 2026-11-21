@@ -32,12 +32,18 @@ func run_checks() -> void:
 	world.get_node("Monster").set_physics_process(false)
 	var menu := world.get_node("HUD/EscapeMenu") as Control
 	var character := world.get_node("HUD/UnifiedCharacterMenu") as Control
-	var controls := world.get_node("HUD/Controls") as Control
-	var save_status := world.get_node("HUD/SaveStatus") as Label
+	var controls := world.get_node("HUD/GameplayHUD") as Control
+	var save_status := world.get_node("HUD/LeftFooter/SaveStatus") as Label
+	var hit_text := world.get_node("HUD/HitText") as Node2D
 	var panel := menu.get_node("Panel") as PanelContainer
 	var scroll := panel.get_node("Scroll") as ScrollContainer
 	var pages := menu.get_node("Panel/Scroll/Pages")
 	var mode := pages.get_node("Detail/Mode") as OptionButton
+	check(not save_status.visible and not pages.has_node("Root/OpenSave") and not pages.has_node("Save"),
+		"Game starts without a permanent save hint or Escape save page")
+	for action in ["Resume", "OpenSettings", "OpenMain"]:
+		check(pages.has_node("Root/" + action), "Escape keeps " + action)
+	world.get_node("HUD").show_save_status("저장 완료")
 	var inventory := character.get_node("MainLayout/RightInventory/Content/InventoryPanel")
 	check(not inventory.has_node("Content/GatheringMode"), "Inventory no longer owns gathering settings")
 	tap(KEY_TAB)
@@ -50,7 +56,7 @@ func run_checks() -> void:
 	tap(KEY_TAB)
 	check(menu.visible and not character.visible and pages.get_node("Root").visible, "Esc opens its own menu and blocks Tab")
 	check(not paused, "The menu leaves the world clock running")
-	check(not controls.visible and save_status.visible and
+	check(not controls.visible and not hit_text.visible and save_status.visible and
 		(menu.get_node("Shade") as ColorRect).mouse_filter == Control.MOUSE_FILTER_STOP,
 		"Esc shades the world, hides debug HUD and keeps save feedback")
 	var root_width := panel.size.x
@@ -94,7 +100,8 @@ func run_checks() -> void:
 	check(pages.get_node("Main/Unavailable").is_visible_in_tree(), "Main menu destination explicitly pending")
 	tap(KEY_ESCAPE)
 	tap(KEY_ESCAPE)
-	check(not menu.visible and controls.visible and save_status.visible, "Esc from top-level resumes gameplay and restores HUD")
+	check(not menu.visible and controls.visible and hit_text.visible and save_status.visible,
+		"Esc from top-level resumes gameplay and restores HUD and hit text")
 
 	var wood := world.get_node("GatheringSites/Wood") as Node3D
 	world.actor.global_position = wood.global_position + Vector3.BACK * 0.5
@@ -136,22 +143,16 @@ func run_checks() -> void:
 	await ticks(3)
 	check(world.gathering.target == wood, "E resumes after closing Esc")
 	tap(KEY_ESCAPE)
-	pages.get_node("Root/OpenSave").pressed.emit()
-	pages.get_node("Save/Write").pressed.emit()
-	await ticks(3)
-	var status := pages.get_node("Save/Status") as Label
-	check(status.text.contains("저장 완료") and FileAccess.file_exists(MenuTestSlot.FILE), "Save menu uses the existing save slot")
-	world.character_state.level = 9
-	pages.get_node("Save/Read").pressed.emit()
-	await ticks(3)
-	check(status.text.contains("불러오기 완료") and world.character_state.level == 1, "Load menu restores existing character data")
 	world.character_state.level = 3
 	tap(KEY_F9)
 	await ticks(3)
+	check(save_status.visible and save_status.text.contains("저장 완료") and FileAccess.file_exists(MenuTestSlot.FILE),
+		"Developer F9 uses the existing save slot and shows feedback over Esc")
 	world.character_state.level = 4
 	tap(KEY_F10)
 	await ticks(3)
-	check(world.character_state.level == 3, "F9 and F10 also work from the Esc menu")
+	check(save_status.text.contains("불러오기 완료") and world.character_state.level == 3,
+		"Developer F10 restores character data even from Esc")
 	for suffix in ["", ".tmp", ".bak"]:
 		var path: String = MenuTestSlot.FILE + suffix
 		if FileAccess.file_exists(path):

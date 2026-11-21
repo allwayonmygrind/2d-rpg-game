@@ -21,7 +21,7 @@ func run_tests() -> void:
 	var skills := world.character_state.skills
 	var definition := World.TRAINING_SLASH
 	var id: StringName = definition.skill_id
-	var hud := world.get_node("HUD/Controls/SkillStatus") as Label
+	var hud := world.get_node("HUD/GameplayHUD/StatusStack/Missions/Entry/SkillStatus") as Label
 	var motion := actor.get_node("AttackMotion") as Node3D
 	var trail := motion.get_node("Trail") as MeshInstance3D
 	var feedback := world.get_node("HUD/HitText")
@@ -91,9 +91,18 @@ func run_tests() -> void:
 	await ticks(11)
 	check(skills.get_skill_level(id) == 2 and skills.get_skill_experience(id) == 12 and hud.text.contains("Lv.2"), "Second effective hit advances skill level")
 	check(skills.get_field_experience(definition.field) == 12 and skills.get_subfield_experience(definition.field, definition.subfield) == 12, "Major and minor categories receive XP")
+	var menu := world.get_node("HUD/UnifiedCharacterMenu")
+	menu.open()
+	menu.tabs.current_tab = 2
+	var breakdown := menu.get_node("MainLayout/LeftContent/Skills/SkillPanel").get_node("%Mastery") as Label
+	check(breakdown.is_visible_in_tree(), "Skill categories remain available in the Tab menu")
 	for category in definition.functions:
-		check(skills.get_function_experience(category) == 12 and hud.text.contains("%s 12 XP" % category), "Every function category gains XP and appears in HUD")
-	check(hud.text.contains("%s 12 XP" % definition.field) and hud.text.contains("%s 12 XP" % definition.subfield), "Both field axes appear in HUD")
+		check(skills.get_function_experience(category) == 12 and breakdown.text.contains("%s  ·  12 XP" % category),
+			"Every function category gains XP and appears in the skill panel")
+	check(breakdown.text.contains("%s  ·  12 XP" % definition.field) and
+		breakdown.text.contains("%s / %s  ·  12 XP" % [definition.field, definition.subfield]),
+		"Both field axes appear in the skill panel")
+	menu.hide()
 
 	skills.record_skill_experience(id, 5950 - skills.get_skill_experience(id))
 	world.player_fighter.take_hit(100, Vector2.RIGHT)

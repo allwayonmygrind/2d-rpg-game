@@ -65,25 +65,22 @@ func _ready() -> void:
 	_monster.target = actor
 	_monster.target_fighter = player_fighter
 
-	_hud.bind(character_state, TRAINING_SLASH, camera, actor, player_fighter, _monster, inventory)
+	_hud.bind(character_state, TRAINING_SLASH, camera, actor, player_fighter, inventory)
+	_hud.track_monster(_monster)
 	gathering = GatheringController.new(actor, inventory, gathering_settings)
 	gathering.gathered.connect(_hud.show_pickup.unbind(1))
 	gathering.harvest_completed.connect(_award_harvest_mastery)
 	gathering.payout_failed.connect(_hud.show_pickup_failure)
 	_hud.escape_menu.show_gathering_mode(gathering_settings.mode, true)
 	_hud.escape_menu.mode_requested.connect(_set_gathering_mode)
-	_hud.escape_menu.save_requested.connect(_queue_save_command)
-	_hud.escape_menu.set_save_available(connect_test_regions)
 	if connect_test_regions:
 		_regions.build($Terrain)
 		_regions.region_changed.connect(_hud.show_region)
 		_regions.update_player_position(actor.global_position)
-		_hud.show_save_status()
 	_player_input.configure(player_fighter, character_state.skills, TRAINING_SLASH.skill_id,
 		_hud.is_over_panel, _hud.is_editing_menu_text, _hud.blocks_gameplay)
 	_combat = PlayerCombat.new(actor, camera, _monster, player_fighter,
 		character_state.skills, $Actor/AttackMotion, TRAINING_SLASH)
-	_combat.result_changed.connect(_hud.refresh_health)
 	_combat.melee_impact.connect(gathering.harvest_impact.bind(_gathering_sites))
 	_combat.sword_hit_completed.connect(_award_combat_mastery)
 	_hud.escape_menu.visibility_changed.connect(_on_escape_menu_visibility_changed)
@@ -209,7 +206,6 @@ func _relocate_and_refresh(position: Vector3) -> void:
 	_follow_actor()
 	if connect_test_regions:
 		_regions.update_player_position(actor.global_position)
-	_hud.refresh_health()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

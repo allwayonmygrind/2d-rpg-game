@@ -23,8 +23,9 @@ func run_checks() -> void:
 	monster.set_physics_process(false)
 	var menu := world.get_node("HUD/UnifiedCharacterMenu") as Control
 	var shade := world.get_node("HUD/CharacterMenuShade") as ColorRect
-	var controls := world.get_node("HUD/Controls") as Control
-	var save_status := world.get_node("HUD/SaveStatus") as Label
+	var hit_text := world.get_node("HUD/HitText") as Node2D
+	var controls := world.get_node("HUD/GameplayHUD") as Control
+	var save_status := world.get_node("HUD/LeftFooter/SaveStatus") as Label
 	var tabs := menu.get_node("MainLayout/LeftContent") as TabContainer
 	var right_inventory := menu.get_node("MainLayout/RightInventory") as ScrollContainer
 	var equipment_status := tabs.get_node("Equipment/EquipmentStatus") as Label
@@ -39,7 +40,34 @@ func run_checks() -> void:
 	var skill := World.TRAINING_SLASH
 	var id: StringName = skill.skill_id
 
-	check(not menu.visible, "Menu starts closed")
+	await check_gameplay_hud_layout(world)
+	var player_content := controls.get_node("StatusStack/PlayerState")
+	var level := player_content.get_node("Level") as Label
+	var health := player_content.get_node("HealthRow/Health") as Label
+	var health_bar := player_content.get_node("HealthRow/HealthBar") as ProgressBar
+	var enemy_health := controls.get_node("MonsterOverheads").get_child(0).get_node("Content/Health") as Label
+	var learning := controls.get_node("StatusStack/Missions/Entry")
+	var player := world.player_fighter
+	check(health_bar.value == player.health and health_bar.max_value == player.max_health,
+		"HUD health bar uses actual HP and maximum HP")
+	check((learning.get_node("SkillStatus") as Label).text.contains(skill.display_name), "Mission uses the actual skill name")
+	player.take_hit(27, Vector2.RIGHT)
+	check(health.text == "%d / %d" % [player.health, player.max_health] and
+		is_equal_approx(health_bar.ratio, float(player.health) / player.max_health), "Damage updates numbers and bar together")
+	player.max_health = 150
+	check(health_bar.max_value == 150.0 and is_equal_approx(health_bar.ratio, float(player.health) / 150.0),
+		"Maximum HP changes update the ratio without needing another hit")
+	player.max_health = 0
+	check(health_bar.value == 0.0 and is_finite(health_bar.ratio), "Zero maximum HP keeps a safe empty bar")
+	player.max_health = 100
+	player.restore()
+	check(health_bar.ratio == 1.0, "Healing immediately fills the bar")
+	monster.fighter.take_hit(11, Vector2.RIGHT)
+	check(enemy_health.text == "%d / %d" % [monster.fighter.health, monster.fighter.max_health], "Monster HP is still shown")
+	monster.fighter.restore()
+
+	check(not menu.visible and not save_status.visible, "Menu starts closed without a permanent save hint")
+	world.get_node("HUD").show_save_status("저장 완료")
 	for legacy_key in [KEY_I, KEY_J, KEY_K, KEY_M]:
 		tap(legacy_key)
 		check(not menu.visible, "Legacy keys do not open a 3D menu")
@@ -47,7 +75,8 @@ func run_checks() -> void:
 		check(not world.has_node("HUD/" + name), "No standalone 3D panel: " + name)
 	tap(KEY_TAB)
 	check(menu.visible and tabs.current_tab == 0 and character_panel.is_visible_in_tree(), "Tab opens character first")
-	check(shade.visible and not controls.visible and save_status.visible, "Tab dims the world and hides debug HUD while keeping save feedback")
+	check(shade.visible and not controls.visible and not hit_text.visible and save_status.visible,
+		"Tab hides status and floating hit text while keeping save feedback")
 	check(shade.mouse_filter == Control.MOUSE_FILTER_STOP and shade.focus_mode == Control.FOCUS_NONE, "The overlay intercepts mouse presses without taking focus")
 	var repeated_tab := InputEventKey.new()
 	repeated_tab.keycode = KEY_TAB
@@ -82,7 +111,8 @@ func run_checks() -> void:
 	check(absf(world.actor.global_position.x - start.x) < 0.01, "Text editing does not also move the player")
 	tap(KEY_TAB)
 	check(not menu.visible and not search.has_focus(), "Focused search does not consume Tab or retain focus")
-	check(not shade.visible and controls.visible and save_status.visible, "Closing Tab restores the gameplay HUD")
+	check(not shade.visible and controls.visible and hit_text.visible and save_status.visible,
+		"Closing Tab restores the gameplay HUD and hit text")
 	tap(KEY_TAB)
 	check(tabs.current_tab == 0, "Reopen from the mastery page resets to character")
 	click_tab(tabs, 3)
@@ -91,6 +121,10 @@ func run_checks() -> void:
 	check(not menu.visible, "Escape closes despite search focus")
 
 	root.size = Vector2i(640, 360)
+	world.get_node("HUD").show_save_status("불러오기 실패 · 지역·시드·좌표를 확인하세요")
+	world.get_node("HUD").show_pickup(World.TEST_WOOD, 2)
+	await check_gameplay_hud_layout(world)
+	world.get_node("HUD").show_save_status()
 	tap(KEY_TAB)
 	await process_frame
 	await process_frame
@@ -116,6 +150,7 @@ func run_checks() -> void:
 	tap(KEY_V)
 
 	state.level = 4
+	check(level.text == "레벨 4", "The gameplay HUD updates the actual level even while hidden")
 	state.current_experience = 87
 	state.grant_stat_points(9)
 	state.invest_stat_points(&"STR", 2)
@@ -200,7 +235,9 @@ func run_checks() -> void:
 
 	var mastery_before := mastery.text
 	world.player_fighter.take_hit(100, Vector2.RIGHT)
+	check(health_bar.value == 0.0, "Defeat empties the health bar")
 	await ticks(78)
+	check(health_bar.ratio == 1.0, "Respawn refills the health bar")
 	check(world.player_fighter.is_alive() and world.character_state == state, "Respawn retains same character state")
 	check(state.skills.get_learning_progress(id) == 3 and state.skills.get_skill_experience(id) == 10, "Learning and XP survive")
 	check(skill_panel.is_visible_in_tree() and mastery.text == mastery_before, "Skill page retains data after respawn")
@@ -214,6 +251,36 @@ func run_checks() -> void:
 
 	print("Hybrid UI checks finished with %d failure(s)." % failures)
 	quit(0 if failures == 0 else 1)
+
+
+func check_gameplay_hud_layout(world: World) -> void:
+	await process_frame
+	await process_frame
+	var viewport := root.get_visible_rect()
+	var player := world.get_node("HUD/GameplayHUD/StatusStack/PlayerState") as Control
+	var learning := world.get_node("HUD/GameplayHUD/StatusStack/Missions") as Control
+	var save := world.get_node("HUD/LeftFooter/SaveStatus") as Label
+	var region := world.get_node("HUD/RegionStatus") as Label
+	var pickups := world.get_node("HUD/LeftFooter/PickupMessages") as Control
+	for panel: Control in [player, learning, save, region, pickups]:
+		if panel.visible:
+			check(viewport.encloses(panel.get_global_rect()), "Gameplay HUD %s fits at %s" % [panel.name, viewport.size])
+	check(player.get_global_rect().end.x < viewport.get_center().x and
+		learning.get_global_rect().position.x == player.get_global_rect().position.x and
+		learning.get_global_rect().position.y >= player.get_global_rect().end.y, "Missions appear below the left-aligned status HUD")
+	var bar := player.get_node("HealthRow/HealthBar") as ProgressBar
+	var hp := player.get_node("HealthRow/Health") as Label
+	var caption := player.get_node("HealthRow/Caption") as Label
+	var fill := bar.get_theme_stylebox("fill") as StyleBoxFlat
+	check(fill.bg_color.r > fill.bg_color.b and fill.bg_color.r > fill.bg_color.g and
+		caption.get_global_rect().end.x <= bar.get_global_rect().position.x and
+		bar.get_global_rect().end.x <= hp.get_global_rect().position.x, "Red bar sits between HP caption and right-aligned values")
+	check(not (player is PanelContainer) and not (learning is PanelContainer) and
+		not player.has_node("Help") and not player.has_node("CombatResult"), "HUD uses no decorated panel or debug guide")
+	check(player.get_node("StatusEffects").get_child_count() == 0 and not player.has_node("ManaRow"),
+		"HUD reserves room without fake effects or mana")
+	check(not save.visible or (not save.get_global_rect().intersects(region.get_global_rect()) and
+		not pickups.get_global_rect().intersects(save.get_global_rect())), "Footer labels and pickup notices do not overlap")
 
 
 func tap(code: Key) -> void:

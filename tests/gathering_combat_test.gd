@@ -143,7 +143,7 @@ func check_payout_and_save() -> void:
 	await ticks(7)
 	check(wood.remaining == 6 and world.inventory.get_quantity(&"test_wood") == 3 and preview_log == [3, 2],
 		"Basic impact grants one wood and loses one exactly once")
-	var pickup_message := world.get_node_or_null("HUD/PickupMessages/test_wood") as Label
+	var pickup_message := world.get_node_or_null("HUD/LeftFooter/PickupMessages/test_wood") as Label
 	check(pickup_message != null and pickup_message.text == "나무 +3", "HUD accumulates delivered units without including losses")
 	click(wood_point)
 	await ticks(25)

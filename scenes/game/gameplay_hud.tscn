@@ -1,0 +1,139 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://scenes/game/game_menu_theme.tres" id="1_theme"]
+
+[sub_resource type="StyleBoxEmpty" id="TextAction"]
+content_margin_left = 5.0
+content_margin_top = 2.0
+content_margin_right = 5.0
+content_margin_bottom = 2.0
+
+[node name="GameplayHUD" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("1_theme")
+
+[node name="MonsterOverheads" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="StatusStack" type="VBoxContainer" parent="."]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 284.0
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="PlayerState" type="VBoxContainer" parent="StatusStack"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Level" type="Label" parent="StatusStack/PlayerState"]
+layout_mode = 2
+theme_type_variation = &"HudText"
+theme_override_font_sizes/font_size = 16
+
+[node name="HealthRow" type="HBoxContainer" parent="StatusStack/PlayerState"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" type="Label" parent="StatusStack/PlayerState/HealthRow"]
+layout_mode = 2
+theme_type_variation = &"HudText"
+text = "HP :"
+
+[node name="HealthBar" type="ProgressBar" parent="StatusStack/PlayerState/HealthRow"]
+custom_minimum_size = Vector2(30, 9)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"HudHealthBar"
+show_percentage = false
+
+[node name="Health" type="Label" parent="StatusStack/PlayerState/HealthRow"]
+layout_mode = 2
+theme_type_variation = &"HudText"
+horizontal_alignment = 2
+
+[node name="StatusEffects" type="HBoxContainer" parent="StatusStack/PlayerState"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Missions" type="VBoxContainer" parent="StatusStack"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="Header" type="Button" parent="StatusStack/Missions"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+focus_mode = 0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("TextAction")
+theme_override_styles/hover = SubResource("TextAction")
+theme_override_styles/pressed = SubResource("TextAction")
+theme_override_styles/hover_pressed = SubResource("TextAction")
+tooltip_text = "미션 접기"
+
+[node name="Content" type="HBoxContainer" parent="StatusStack/Missions/Header"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="ArrowSlot" type="Control" parent="StatusStack/Missions/Header/Content"]
+custom_minimum_size = Vector2(23, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Chevron" type="Node2D" parent="StatusStack/Missions/Header/Content/ArrowSlot"]
+position = Vector2(11.5, 12)
+rotation = 1.5707964
+
+[node name="Title" type="Label" parent="StatusStack/Missions/Header/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudText"
+theme_override_font_sizes/font_size = 16
+text = "미션"
+
+[node name="Restore" type="Button" parent="StatusStack/Missions"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 0
+flat = true
+theme_type_variation = &"HudTextAction"
+theme_override_styles/normal = SubResource("TextAction")
+text = "다시 추적"
+tooltip_text = "훈련 베기를 미션 HUD에 다시 표시"
+
+[node name="Entry" type="HBoxContainer" parent="StatusStack/Missions"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="SkillStatus" type="Label" parent="StatusStack/Missions/Entry"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HudText"
+autowrap_mode = 3
+
+[node name="Remove" type="Button" parent="StatusStack/Missions/Entry"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+flat = true
+theme_type_variation = &"HudTextAction"
+theme_override_styles/normal = SubResource("TextAction")
+text = "×"
+tooltip_text = "훈련 베기를 미션 HUD에서 숨기기"
