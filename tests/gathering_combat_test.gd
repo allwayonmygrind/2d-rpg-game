@@ -91,7 +91,7 @@ func check_targeting() -> void:
 	tap(KEY_TAB)
 	await process_frame
 	await process_frame
-	var panel := world.get_node("HUD/UnifiedCharacterMenu/Tabs/Inventory/InventoryPanel") as Control
+	var panel := world.get_node("HUD/UnifiedCharacterMenu/MainLayout/RightInventory/Content/InventoryPanel") as Control
 	click(panel.get_global_rect().get_center())
 	await ticks(12)
 	check(wood.remaining == 5, "An inventory click never impacts a nearby resource")

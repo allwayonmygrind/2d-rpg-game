@@ -32,7 +32,7 @@ func run_checks() -> void:
 
 
 func check_modes(world: World, wood: Site) -> void:
-	var button := world.get_node("HUD/UnifiedCharacterMenu/Tabs/Inventory/InventoryPanel/Content/GatheringMode") as Button
+	var button := world.get_node("HUD/UnifiedCharacterMenu/MainLayout/RightInventory/Content/InventoryPanel/Content/GatheringMode") as Button
 	tap(KEY_TAB)
 	check(button.is_visible_in_tree() and button.text.contains("토글형"), "Inventory exposes the default toggle setting")
 	tap(KEY_TAB)
@@ -53,7 +53,7 @@ func check_modes(world: World, wood: Site) -> void:
 	await ticks(12)
 	check(world.gathering.target == null and wood.remaining == 8, "Second tap cancels without payout")
 
-	button.pressed.emit()
+	await click_gathering_mode(world, button)
 	check(button.text.contains("홀드형") and Settings.new(true).mode == Settings.Mode.HOLD, "Changing the setting persists independently")
 	key(KEY_E, true)
 	await ticks(4)
@@ -66,9 +66,21 @@ func check_modes(world: World, wood: Site) -> void:
 	key(KEY_E, false)
 	await ticks(2)
 	check(world.gathering.target == null, "E release stops a live hold")
-	button.pressed.emit()
+	await click_gathering_mode(world, button)
 	check(button.text.contains("토글형") and Settings.new(true).mode == Settings.Mode.TOGGLE, "Toggle mode survives opening the settings file again")
 	DirAccess.remove_absolute(Settings.TEST_PATH)
+
+
+func click_gathering_mode(world: World, button: Button) -> void:
+	tap(KEY_TAB)
+	var tabs := world.get_node("HUD/UnifiedCharacterMenu/MainLayout/LeftContent") as TabContainer
+	tabs.current_tab = 1
+	await process_frame
+	await process_frame
+	var point := button.get_global_rect().get_center()
+	mouse(MOUSE_BUTTON_LEFT, true, point)
+	mouse(MOUSE_BUTTON_LEFT, false, point)
+	tap(KEY_TAB)
 
 
 func check_ore(world: World, ore: Site) -> void:

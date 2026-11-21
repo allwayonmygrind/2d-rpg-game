@@ -14,13 +14,18 @@ func _initialize() -> void:
 
 
 func run_checks() -> void:
-	root.size = Vector2i(1152, 648)
+	var scale_mode := root.content_scale_mode
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	root.size = Vector2i(1280, 720)
 	var world := Scene.instantiate() as World
 	root.add_child(world)
 	var monster := world.get_node("Monster") as Monster
 	monster.set_physics_process(false)
 	var menu := world.get_node("HUD/UnifiedCharacterMenu") as Control
-	var tabs := menu.get_node("Tabs") as TabContainer
+	var tabs := menu.get_node("MainLayout/LeftContent") as TabContainer
+	var right_inventory := menu.get_node("MainLayout/RightInventory") as ScrollContainer
+	var equipment_status := tabs.get_node("Equipment/EquipmentStatus") as Label
+	var currency_area := right_inventory.get_node("Content/CurrencyArea") as Label
 	var skill_panel := tabs.get_node("Skills/SkillPanel") as Control
 	var character_panel := tabs.get_node("Character/CharacterPanel") as Control
 	var list := skill_panel.get_node("%SkillList") as ItemList
@@ -38,7 +43,7 @@ func run_checks() -> void:
 	for name in ["InventoryPanel", "CharacterPanel", "SkillPanel", "MasteryPanel"]:
 		check(not world.has_node("HUD/" + name), "No standalone 3D panel: " + name)
 	tap(KEY_TAB)
-	check(menu.visible and tabs.current_tab == 0, "Tab opens inventory first")
+	check(menu.visible and tabs.current_tab == 0 and character_panel.is_visible_in_tree(), "Tab opens character first")
 	var repeated_tab := InputEventKey.new()
 	repeated_tab.keycode = KEY_TAB
 	repeated_tab.physical_keycode = KEY_TAB
@@ -48,11 +53,18 @@ func run_checks() -> void:
 	check(menu.visible and tabs.current_tab == 0, "Holding Tab does not toggle repeatedly")
 	await process_frame
 	await process_frame
+	check(root.get_visible_rect().encloses(menu.get_global_rect()) and tabs.size.x > right_inventory.size.x and
+		tabs.get_global_rect().end.x <= right_inventory.get_global_rect().position.x, "Wide content and narrow inventory fit side by side")
+	check(currency_area.is_visible_in_tree() and currency_area.text == "재화 시스템 준비 중", "Currency area displays its implementation status")
 	for index in [1, 2, 3, 0, 3]:
 		click_tab(tabs, index)
 		check(tabs.current_tab == index, "The top tab responds to mouse clicks")
 		for page in tabs.get_children():
 			check(page.is_visible_in_tree() == (page.get_index() == index), "Only the selected page is visible")
+		check(right_inventory.is_visible_in_tree(), "Right inventory stays visible after switching left pages")
+		if index == 1:
+			check(equipment_status.is_visible_in_tree() and equipment_status.text == "장비 시스템 준비 중" and
+				equipment_status.get_parent().get_child_count() == 1, "Equipment shows only an inactive status")
 	await ticks(10)
 	check(not motion.visible, "Tab clicks do not cause a world attack")
 	var search := tabs.get_node("Masteries/MasteryPanel/Content/Search") as LineEdit
@@ -66,17 +78,14 @@ func run_checks() -> void:
 	tap(KEY_TAB)
 	check(not menu.visible and not search.has_focus(), "Focused search does not consume Tab or retain focus")
 	tap(KEY_TAB)
-	check(tabs.current_tab == 0, "Reopen from the mastery page resets to inventory")
+	check(tabs.current_tab == 0, "Reopen from the mastery page resets to character")
 	click_tab(tabs, 3)
 	search.grab_focus()
 	tap(KEY_ESCAPE)
 	check(not menu.visible, "Escape closes despite search focus")
 
-	var scale_mode := root.content_scale_mode
-	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(640, 360)
 	tap(KEY_TAB)
-	tabs.current_tab = 1
 	await process_frame
 	await process_frame
 	var character_scroll := tabs.get_node("Character") as ScrollContainer
@@ -85,7 +94,12 @@ func run_checks() -> void:
 		"Compact viewport %s encloses the menu %s" % [viewport_rect, menu.get_global_rect()])
 	check(character_scroll.get_v_scroll_bar().visible,
 		"Tall content %s scrolls inside the compact page %s" % [character_panel.size, character_scroll.size])
-	root.size = Vector2i(1152, 648)
+	character_scroll.scroll_vertical = 48
+	click_tab(tabs, 1)
+	click_tab(tabs, 0)
+	check(character_scroll.scroll_vertical == 48, "Switching tabs keeps the character scroll position")
+	check(viewport_rect.encloses(right_inventory.get_global_rect()), "Compact viewport also encloses the inventory")
+	root.size = Vector2i(1280, 720)
 	root.content_scale_mode = scale_mode
 	await process_frame
 	await process_frame
@@ -170,7 +184,7 @@ func run_checks() -> void:
 	check(world.player_fighter.is_alive() and world.character_state == state, "Respawn retains same character state")
 	check(state.skills.get_learning_progress(id) == 3 and state.skills.get_skill_experience(id) == 10, "Learning and XP survive")
 	check(skill_panel.is_visible_in_tree() and mastery.text == mastery_before, "Skill page retains data after respawn")
-	click_tab(tabs, 1)
+	click_tab(tabs, 0)
 	await process_frame
 	check((character_panel.get_node("%LevelValue") as Label).text == "4", "Character level stays visible after respawn")
 	tap(KEY_TAB)

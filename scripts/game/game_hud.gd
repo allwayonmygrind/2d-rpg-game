@@ -27,17 +27,17 @@ var _player: Fighter
 var _enemy: Fighter
 
 @onready var _menu: CharacterMenu = $UnifiedCharacterMenu
-@onready var _skill_panel: SkillPanel = $UnifiedCharacterMenu/Tabs/Skills/SkillPanel
-@onready var _character_panel: CharacterPanel = $UnifiedCharacterMenu/Tabs/Character/CharacterPanel
+@onready var _skill_panel: SkillPanel = $UnifiedCharacterMenu/MainLayout/LeftContent/Skills/SkillPanel
+@onready var _character_panel: CharacterPanel = $UnifiedCharacterMenu/MainLayout/LeftContent/Character/CharacterPanel
 @onready var _feedback: FloatingHitText = $HitText
 @onready var _combat_status: Label = $Controls/CombatStatus
 @onready var _skill_status: Label = $Controls/SkillStatus
 @onready var _region_status: Label = $RegionStatus
 @onready var _save_status: Label = $SaveStatus
-@onready var _inventory_panel: InventoryPanel = $UnifiedCharacterMenu/Tabs/Inventory/InventoryPanel
+@onready var _inventory_panel: InventoryPanel = $UnifiedCharacterMenu/MainLayout/RightInventory/Content/InventoryPanel
 @onready var _pickup_messages: PickupMessages = $PickupMessages
 @onready var _gathering_mode: Button = _inventory_panel.get_node("Content/GatheringMode")
-@onready var _mastery_panel: MasteryPanel = $UnifiedCharacterMenu/Tabs/Masteries/MasteryPanel
+@onready var _mastery_panel: MasteryPanel = $UnifiedCharacterMenu/MainLayout/LeftContent/Masteries/MasteryPanel
 
 
 func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor: CharacterBody3D,

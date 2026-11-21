@@ -92,7 +92,7 @@ func write_partial(world: World) -> void:
 	wood.restore_remaining(6)
 	ore.restore_remaining(0)
 	key(KEY_TAB)
-	var tabs := world.get_node("HUD/UnifiedCharacterMenu/Tabs") as TabContainer
+	var tabs := world.get_node("HUD/UnifiedCharacterMenu/MainLayout/LeftContent") as TabContainer
 	tabs.current_tab = 3
 	(tabs.get_node("Masteries/MasteryPanel/Content/Search") as LineEdit).grab_focus()
 	key(KEY_F9)
@@ -127,12 +127,12 @@ func restore_partial(world: World) -> void:
 	check(world.inventory.get_item_ids().is_empty(), "Inventory starts empty in a fresh process")
 	check(monster.fighter.health == monster.fighter.max_health, "Fresh process starts with a healthy monster")
 	key(KEY_TAB)
-	var tabs := world.get_node("HUD/UnifiedCharacterMenu/Tabs") as TabContainer
+	var tabs := world.get_node("HUD/UnifiedCharacterMenu/MainLayout/LeftContent") as TabContainer
 	tabs.current_tab = 3
 	(tabs.get_node("Masteries/MasteryPanel/Content/Search") as LineEdit).grab_focus()
 	key(KEY_F10)
 	await ticks(3)
-	tabs.current_tab = 1
+	tabs.current_tab = 0
 	check(world.character_state == state and state.skills == skills, "Bound state objects are reused")
 	check(state.masteries.get_experience(&"woodcutting") == BIG_XP, "V5 mastery XP restores exactly in another process")
 	check(world.inventory.get_quantity(&"test_wood") == BIG_XP and world.inventory.get_quantity(&"test_stone") == 4, "V4 restores exact item quantities in a new process")
@@ -194,7 +194,7 @@ func restore_full(world: World) -> void:
 	var home := monster.global_position
 	check(not skills.has_skill(id) and regions.generated_region.seed != REGION_SEED, "New process builds default world first")
 	key(KEY_TAB)
-	var tabs := world.get_node("HUD/UnifiedCharacterMenu/Tabs") as TabContainer
+	var tabs := world.get_node("HUD/UnifiedCharacterMenu/MainLayout/LeftContent") as TabContainer
 	tabs.current_tab = 2
 	key(KEY_F10)
 	await ticks(3)

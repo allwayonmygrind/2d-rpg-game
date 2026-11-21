@@ -2,7 +2,8 @@ extends PanelContainer
 
 const TOGGLE_ACTION := &"toggle_character_menu"
 
-@onready var tabs: TabContainer = $Tabs
+@onready var tabs: TabContainer = $MainLayout/LeftContent
+@onready var _character_page: ScrollContainer = $MainLayout/LeftContent/Character
 
 
 func _ready() -> void:
@@ -18,7 +19,7 @@ func _input(event: InputEvent) -> void:
 			if visible:
 				hide()
 			else:
-				tabs.current_tab = 0
+				tabs.current_tab = _character_page.get_index()
 				show()
 	elif visible and event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()

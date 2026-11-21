@@ -53,8 +53,8 @@ func test_world() -> void:
 		site.action_interval = 0.05
 	var station := world.get_node("TrainingStation") as Node3D
 	var menu := world.get_node("HUD/UnifiedCharacterMenu") as Control
-	var tabs := menu.get_node("Tabs") as TabContainer
-	var panel := tabs.get_node("Inventory/InventoryPanel") as Control
+	var tabs := menu.get_node("MainLayout/LeftContent") as TabContainer
+	var panel := menu.get_node("MainLayout/RightInventory/Content/InventoryPanel") as Control
 	var list := panel.get_node("Content/Items") as ItemList
 	var description := panel.get_node("Content/Description") as Label
 	var messages := world.get_node("HUD/PickupMessages") as VBoxContainer
@@ -64,13 +64,13 @@ func test_world() -> void:
 	var skills := world.character_state.skills
 	var wood_position := wood.global_position
 	tap(KEY_TAB)
-	check(panel.is_visible_in_tree() and list.item_count == 0 and description.text.contains("없습니다"), "Tab opens the empty inventory")
+	check(panel.is_visible_in_tree() and list.item_count == 0 and description.text.contains("없습니다"), "Tab shows the empty sidebar inventory")
 	tabs.current_tab = 2
-	check(not panel.is_visible_in_tree(), "Another page hides the inventory")
+	check(panel.is_visible_in_tree(), "A different left page keeps inventory visible")
 	tap(KEY_TAB)
 	check(not menu.visible, "Tab closes the menu from another page")
 	tap(KEY_TAB)
-	check(tabs.current_tab == 0 and panel.is_visible_in_tree(), "Reopening shows inventory again")
+	check(tabs.current_tab == 0 and panel.is_visible_in_tree(), "Reopening shows character and the inventory")
 	await process_frame
 	await process_frame
 
@@ -106,10 +106,16 @@ func test_world() -> void:
 	check(save_status.text == save_hint, "Pickup messages leave the save hint alone")
 	check(world.inventory.get_quantity(STONE) == 1 and list.item_count == 2, "Stone collection refreshes the open inventory")
 	check(list.get_item_text(0) == "돌 × 1" and list.get_item_text(1) == "나무 × 5", "Rows show actual quantities")
+	list.select(1)
+	list.item_selected.emit(1)
+	tabs.current_tab = 1
+	check(list.is_selected(1) and description.text == World.TEST_WOOD.description, "Equipment tab preserves the selected item and description")
 	world.actor.global_position = wood.global_position + Vector3.BACK * 0.5
 	await ticks(3)
 	await gather_once()
 	check(wood_message.text == "나무 +6" and stone_message.text == "돌 +1", "Switching item types does not break the wood streak")
+	check(list.is_selected(1) and list.get_item_text(1) == "나무 × 6" and description.text == World.TEST_WOOD.description,
+		"Quantity updates retain the same selection in the sidebar")
 
 	for frame in range(120):
 		if not is_instance_valid(wood_message) or wood_message.modulate.a < 0.98:

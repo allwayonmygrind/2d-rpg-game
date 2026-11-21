@@ -6,7 +6,7 @@ const Progression = preload("res://scripts/mastery/mastery_progression.gd")
 const Registry = preload("res://data/mastery/mastery_registry.gd")
 const Definition = preload("res://data/mastery/mastery_definition.gd")
 const Category = preload("res://data/mastery/mastery_category.gd")
-const PanelScene = preload("res://scenes/mastery_panel.tscn")
+const MenuScene = preload("res://scenes/unified_character_menu.tscn")
 const World = preload("res://scripts/game/game_world.gd")
 const Scene = preload("res://scenes/game/game_world.tscn")
 
@@ -20,7 +20,7 @@ func _initialize() -> void:
 func run_checks() -> void:
 	check_model()
 	check_ranks()
-	check_large_catalog()
+	await check_large_catalog()
 	await check_ui_and_respawn()
 	print("Mastery foundation checks finished with %d failure(s)." % failures)
 	quit(0 if failures == 0 else 1)
@@ -93,15 +93,26 @@ func check_large_catalog() -> void:
 	var data := Model.new(catalog)
 	check(catalog.search("bulk_11999", &"bulk").size() == 1 and data.get_level(&"bulk_11999") == 0 and data.save_snapshot().is_empty(),
 		"A 12,000-entry catalog remains searchable with an empty character snapshot")
-	var panel := PanelScene.instantiate()
-	root.add_child(panel)
+	var menu := MenuScene.instantiate()
+	root.add_child(menu)
+	var tabs := menu.get_node("MainLayout/LeftContent") as TabContainer
+	tabs.current_tab = 3
+	var panel := tabs.get_node("Masteries/MasteryPanel")
 	panel.bind_masteries(data)
 	var list := panel.get_node("Content/Rows") as ItemList
 	var next := panel.get_node("Content/Paging/Next") as Button
 	check(list.item_count == 100 and list.get_item_metadata(0) == &"bulk_0", "Only one page of UI entries is populated")
 	next.pressed.emit()
 	check(list.item_count == 100 and list.get_item_metadata(0) == &"bulk_100", "Pagination remains bounded")
-	panel.free()
+	await process_frame
+	await process_frame
+	var scrollbar := list.get_v_scroll_bar()
+	scrollbar.value = 120
+	tabs.current_tab = 0
+	tabs.current_tab = 3
+	check(scrollbar.visible and is_equal_approx(scrollbar.value, 120.0) and list.get_item_metadata(0) == &"bulk_100",
+		"Switching left tabs keeps the mastery page and its list scroll position")
+	menu.free()
 
 
 func check_ui_and_respawn() -> void:
@@ -110,7 +121,7 @@ func check_ui_and_respawn() -> void:
 	root.add_child(world)
 	world.get_node("Monster").set_physics_process(false)
 	var menu := world.get_node("HUD/UnifiedCharacterMenu") as Control
-	var tabs := menu.get_node("Tabs") as TabContainer
+	var tabs := menu.get_node("MainLayout/LeftContent") as TabContainer
 	var panel := tabs.get_node("Masteries/MasteryPanel") as Control
 	var list := panel.get_node("Content/Rows") as ItemList
 	var search := panel.get_node("Content/Search") as LineEdit
@@ -134,6 +145,10 @@ func check_ui_and_respawn() -> void:
 	mastery.award_action({&"swordsmanship": 12})
 	check(list.get_item_text(0).contains("Lv.1") and list.get_item_text(0).contains("12 XP") and detail.text.contains("검을 사용"),
 		"An open row and its description stay in sync with XP")
+	tabs.current_tab = 0
+	tabs.current_tab = 3
+	check(search.text == "검술" and filter.selected == 2 and list.is_selected(0) and list.item_count == 1,
+		"Switching pages preserves the mastery query, filter and row selection")
 
 	await process_frame
 	Input.action_press(&"basic_attack")
