@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_world.tscn" id="1_world"]
 [ext_resource type="Script" path="res://scripts/game/game_world.gd" id="2_combat"]
@@ -14,6 +14,11 @@
 [ext_resource type="Script" path="res://scripts/game/player_input.gd" id="11_input"]
 [ext_resource type="Script" path="res://scripts/game/game_hud.gd" id="12_hud"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_regions.tscn" id="13_regions"]
+[ext_resource type="PackedScene" path="res://scenes/inventory_panel.tscn" id="14_inventory"]
+[ext_resource type="PackedScene" path="res://scenes/world/test_item_pickup.tscn" id="15_pickup"]
+[ext_resource type="Resource" path="res://data/items/test_wood.tres" id="16_wood"]
+[ext_resource type="Resource" path="res://data/items/test_stone.tres" id="17_stone"]
+[ext_resource type="Script" path="res://scripts/game/pickup_messages.gd" id="18_pickup_messages"]
 
 [sub_resource type="StandardMaterial3D" id="Material_warning"]
 transparency = 1
@@ -41,6 +46,11 @@ albedo_color = Color(0.33, 0.74, 1, 1)
 [sub_resource type="BoxMesh" id="BoxMesh_guard"]
 material = SubResource("Material_guard")
 size = Vector3(0.64, 0.66, 0.09)
+
+[sub_resource type="Theme" id="Theme_pickup_messages"]
+Label/colors/font_color = Color(0.92, 0.83, 0.56, 1)
+Label/colors/font_outline_color = Color(0.08, 0.1, 0.15, 1)
+Label/constants/outline_size = 5
 
 [node name="GameWorld" instance=ExtResource("1_world")]
 script = ExtResource("2_combat")
@@ -83,6 +93,18 @@ script = ExtResource("11_input")
 
 [node name="WorldRegions" parent="." index="13" instance=ExtResource("13_regions")]
 
+[node name="ItemPickups" type="Node3D" parent="." index="14"]
+
+[node name="Wood" parent="ItemPickups" instance=ExtResource("15_pickup")]
+position = Vector3(-2, 0, 5.8)
+item = ExtResource("16_wood")
+marker_color = Color(0.67, 0.38, 0.19, 1)
+
+[node name="Stone" parent="ItemPickups" instance=ExtResource("15_pickup")]
+position = Vector3(2.3, 0, 5.75)
+item = ExtResource("17_stone")
+marker_color = Color(0.55, 0.63, 0.7, 1)
+
 [node name="HUD" parent="." index="7"]
 script = ExtResource("12_hud")
 
@@ -104,6 +126,7 @@ visible = false
 anchor_right = 0.5
 offset_top = 160.0
 offset_right = -8.0
+offset_bottom = -115.0
 
 [node name="CharacterPanel" parent="HUD" index="3" instance=ExtResource("10_character_panel")]
 visible = false
@@ -137,3 +160,17 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.9, 0.94, 0.81, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.10, 0.15, 1)
 theme_override_constants/outline_size = 5
+
+[node name="InventoryPanel" parent="HUD" instance=ExtResource("14_inventory")]
+visible = false
+
+[node name="PickupMessages" type="VBoxContainer" parent="HUD"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -33.0
+offset_bottom = -33.0
+grow_vertical = 0
+mouse_filter = 2
+theme = SubResource("Theme_pickup_messages")
+script = ExtResource("18_pickup_messages")

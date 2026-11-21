@@ -13,7 +13,7 @@ var attack_pending := false
 var skill_pending := false
 var skill_held := false
 var dodge_requested := false
-var training_requested := false
+var interaction_requested := false
 
 var _attack_pressed_on_panel := false
 var _fighter: Fighter
@@ -51,7 +51,7 @@ func clear_skill_request() -> void:
 func clear_requests() -> void:
 	attack_pending = false
 	dodge_requested = false
-	training_requested = false
+	interaction_requested = false
 	clear_skill_request()
 
 
@@ -75,7 +75,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			skill_pending = true
 			skill_held = TRAINING_SLASH_REPEATS_WHILE_HELD
 	elif event.is_action_pressed(&"train_skill"):
-		training_requested = true
+		interaction_requested = true
 	elif event is InputEventMouseButton and event.is_action_pressed(&"basic_attack") and not _attack_pressed_on_panel:
 		click_position = event.position
 		attack_pending = true

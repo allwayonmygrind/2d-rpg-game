@@ -1,0 +1,39 @@
+extends PanelContainer
+
+const Inventory = preload("res://scripts/inventory/inventory.gd")
+
+var _inventory: Inventory
+var _item_ids: Array[StringName] = []
+
+@onready var _list: ItemList = $Content/Items
+@onready var _description: Label = $Content/Description
+
+
+func bind_inventory(inventory: Inventory) -> void:
+	_inventory = inventory
+	_inventory.changed.connect(_refresh)
+	_list.item_selected.connect(_show_description)
+	_refresh()
+
+
+func _refresh() -> void:
+	var selected: StringName = &""
+	var selection := _list.get_selected_items()
+	if not selection.is_empty():
+		selected = _item_ids[selection[0]]
+	_list.clear()
+	_item_ids = _inventory.get_item_ids()
+	_item_ids.sort()
+	for item_id in _item_ids:
+		var item := _inventory.get_definition(item_id)
+		_list.add_item("%s × %d" % [item.display_name, _inventory.get_quantity(item_id)])
+	if _item_ids.is_empty():
+		_description.text = "보유한 아이템이 없습니다."
+		return
+	var index := maxi(0, _item_ids.find(selected))
+	_list.select(index)
+	_show_description(index)
+
+
+func _show_description(index: int) -> void:
+	_description.text = _inventory.get_definition(_item_ids[index]).description

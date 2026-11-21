@@ -2,7 +2,8 @@ extends RefCounted
 ## 하나의 로컬 슬롯. 검증한 임시 파일을 기존 저장본과 교체한다.
 
 const LEGACY_VERSION := 1
-const VERSION := 2
+const MONSTER_VERSION := 2
+const VERSION := 3
 const PATH := "user://save_foundation.json"
 const TEST_PATH := "user://save_foundation_test.json"
 const MAX_BYTES := 128 * 1024
@@ -15,9 +16,12 @@ func _init(test_slot := false) -> void:
 	_path = TEST_PATH if test_slot else PATH
 
 
-func save_snapshot(character: Dictionary, world: Dictionary, monsters: Dictionary) -> bool:
+func save_snapshot(character: Dictionary, world: Dictionary, monsters: Dictionary, inventory: Dictionary) -> bool:
 	error_message = ""
-	var snapshot := {"version": VERSION, "character": character, "world": world, "monsters": monsters}
+	var snapshot := {
+		"version": VERSION, "character": character, "world": world,
+		"monsters": monsters, "inventory": inventory,
+	}
 	var temporary := _path + ".tmp"
 	var backup := _path + ".bak"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
@@ -67,12 +71,15 @@ func read_snapshot() -> Dictionary:
 		return _read_failure("저장 파일이 손상됐습니다")
 	var snapshot: Dictionary = parser.data
 	var version: Variant = snapshot.get("version")
-	if not (version is int or version is float) or (version != LEGACY_VERSION and version != VERSION):
+	if not (version is int or version is float) or \
+			(version != LEGACY_VERSION and version != MONSTER_VERSION and version != VERSION):
 		return _read_failure("지원하지 않는 저장 버전입니다")
 	if not snapshot.get("character") is Dictionary or not snapshot.get("world") is Dictionary:
 		return _read_failure("저장 데이터의 필수 항목이 없습니다")
-	if version == VERSION and not snapshot.get("monsters") is Dictionary:
+	if version >= MONSTER_VERSION and not snapshot.get("monsters") is Dictionary:
 		return _read_failure("몬스터 저장 데이터가 손상됐습니다")
+	if version == VERSION and not snapshot.get("inventory") is Dictionary:
+		return _read_failure("인벤토리 저장 데이터가 손상됐습니다")
 	return snapshot
 
 

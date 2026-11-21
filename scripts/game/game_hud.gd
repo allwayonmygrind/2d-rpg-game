@@ -10,6 +10,10 @@ const Fighter = preload("res://scripts/experiments/hybrid_fighter.gd")
 const Monster = preload("res://scripts/experiments/hybrid_monster.gd")
 const Space = preload("res://scripts/experiments/hybrid_combat_space.gd")
 const Region = preload("res://scripts/world/world_region.gd")
+const Inventory = preload("res://scripts/inventory/inventory.gd")
+const InventoryPanel = preload("res://scripts/inventory/inventory_panel.gd")
+const Item = preload("res://data/items/item_definition.gd")
+const PickupMessages = preload("res://scripts/game/pickup_messages.gd")
 
 var _state: CharacterState
 var _skill: SkillDefinition
@@ -24,10 +28,12 @@ var _enemy: Fighter
 @onready var _skill_status: Label = $Controls/SkillStatus
 @onready var _region_status: Label = $RegionStatus
 @onready var _save_status: Label = $SaveStatus
+@onready var _inventory_panel: InventoryPanel = $InventoryPanel
+@onready var _pickup_messages: PickupMessages = $PickupMessages
 
 
 func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor: CharacterBody3D,
-		player: Fighter, monster: Monster) -> void:
+		player: Fighter, monster: Monster, inventory: Inventory) -> void:
 	_state = state
 	_skill = skill
 	_camera = camera
@@ -35,11 +41,12 @@ func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor
 	_enemy = monster.fighter
 	_skill_panel.bind_skills(_state.skills)
 	_character_panel.bind_character(_state)
+	_inventory_panel.bind_inventory(inventory)
 	_state.skills.changed.connect(_refresh_skill_status)
 	_player.hit_resolved.connect(_show_hit.bind(actor))
 	_enemy.hit_resolved.connect(_show_hit.bind(monster))
 	monster.respawned.connect(refresh_health)
-	$Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nSpace 회피  ·  V 카메라 각도  ·  J 스킬창  ·  K 상태창"
+	$Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nSpace 회피  ·  V 카메라 각도  ·  I 인벤토리  ·  J 스킬창  ·  K 상태창"
 	_refresh_skill_status()
 	refresh_health()
 
@@ -51,11 +58,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"toggle_character_panel"):
 		_character_panel.visible = not _character_panel.visible
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"toggle_inventory_panel"):
+		_inventory_panel.visible = not _inventory_panel.visible
+		get_viewport().set_input_as_handled()
 
 
 func is_over_panel(point: Vector2) -> bool:
 	return (_skill_panel.visible and _skill_panel.get_global_rect().has_point(point)) or \
-		(_character_panel.visible and _character_panel.get_global_rect().has_point(point))
+		(_character_panel.visible and _character_panel.get_global_rect().has_point(point)) or \
+		(_inventory_panel.visible and _inventory_panel.get_global_rect().has_point(point))
+
+
+func show_pickup(item: Item) -> void:
+	_pickup_messages.record_pickup(item.item_id, item.display_name)
+
+
+func show_pickup_failure() -> void:
+	_pickup_messages.show_pickup_failure()
 
 
 func show_region(region: Region) -> void:

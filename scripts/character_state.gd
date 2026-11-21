@@ -105,7 +105,7 @@ func save_snapshot() -> Dictionary:
 
 
 ## 모든 값이 유효할 때만 같은 상태 객체에 적용하고 임시 보정을 비운다.
-func restore_snapshot(snapshot: Dictionary, definitions: Dictionary) -> bool:
+func restore_snapshot(snapshot: Dictionary, definitions: Dictionary, notify := true) -> bool:
 	if not SaveValues.is_integer(snapshot.get("level"), 1) or \
 			not SaveValues.is_integer(snapshot.get("experience"), 0) or \
 			not SaveValues.is_integer(snapshot.get("unspent_points"), 0):
@@ -138,5 +138,6 @@ func restore_snapshot(snapshot: Dictionary, definitions: Dictionary) -> bool:
 	current_experience = int(snapshot["experience"])
 	_unspent_points = int(snapshot["unspent_points"])
 	_values = restored
-	skills.changed.emit()
+	if notify:
+		skills.changed.emit()
 	return true

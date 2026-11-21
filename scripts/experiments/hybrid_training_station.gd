@@ -21,8 +21,12 @@ func train(skills: Skills) -> void:
 		skills.try_acquire(skill)
 
 
+func can_train(learner: CharacterBody3D, skills: Skills) -> bool:
+	return skill != null and not skills.has_skill(skill.skill_id) and can_reach(learner)
+
+
 func update_interaction(learner: CharacterBody3D, skills: Skills, requested: bool) -> void:
-	var can_train := skill != null and not skills.has_skill(skill.skill_id) and can_reach(learner)
-	if can_train and requested:
+	var available := can_train(learner, skills)
+	if available and requested:
 		train(skills)
-	prompt.visible = can_train and not skills.has_skill(skill.skill_id)
+	prompt.visible = available and not skills.has_skill(skill.skill_id)
