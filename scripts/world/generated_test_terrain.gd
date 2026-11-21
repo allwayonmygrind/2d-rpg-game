@@ -7,8 +7,14 @@ const Layout = preload("res://scripts/world/region_layout.gd")
 const FENCE_HEIGHT := 0.65
 const FENCE_THICKNESS := 0.38
 
+var obstacle_bodies: Array[StaticBody3D] = []
+
 
 func build(bounds: Rect2, obstacles: PackedVector3Array, corridor_z: float, corridor_width: float) -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	obstacle_bodies.clear()
 	var center := bounds.get_center()
 	var floor_material := _material(Color("#5c6254"))
 	var path_material := _material(Color("#8a7d5d"))
@@ -30,7 +36,7 @@ func build(bounds: Rect2, obstacles: PackedVector3Array, corridor_z: float, corr
 		Vector3(FENCE_THICKNESS, FENCE_HEIGHT, bounds.size.y), fence_material)
 
 	for obstacle in obstacles:
-		Geometry.add_box(self, obstacle, Layout.OBSTACLE_SIZE, rock_material)
+		obstacle_bodies.append(Geometry.add_box(self, obstacle, Layout.OBSTACLE_SIZE, rock_material))
 		Geometry.add_box(self, obstacle + Vector3.UP * 0.38,
 			Vector3(0.62, 0.11, 0.62), cap_material, false)
 

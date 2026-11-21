@@ -23,6 +23,7 @@ var _enemy: Fighter
 @onready var _combat_status: Label = $Controls/CombatStatus
 @onready var _skill_status: Label = $Controls/SkillStatus
 @onready var _region_status: Label = $RegionStatus
+@onready var _save_status: Label = $SaveStatus
 
 
 func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor: CharacterBody3D,
@@ -65,6 +66,13 @@ func show_region(region: Region) -> void:
 		_region_status.text = "%s  ·  시드 %d" % [region.display_name, region.seed]
 	else:
 		_region_status.text = region.display_name
+
+
+func show_save_status(message := "") -> void:
+	_save_status.show()
+	_save_status.text = "F9 저장 · F10 불러오기"
+	if not message.is_empty():
+		_save_status.text += "  ·  " + message
 
 
 func _show_hit(applied: int, outcome: Fighter.Outcome, body: CharacterBody3D) -> void:

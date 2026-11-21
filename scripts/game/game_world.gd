@@ -13,15 +13,20 @@ const PlayerInput = preload("res://scripts/game/player_input.gd")
 const PlayerCombat = preload("res://scripts/game/player_combat_3d.gd")
 const GameHud = preload("res://scripts/game/game_hud.gd")
 const WorldRegions = preload("res://scripts/world/world_regions.gd")
+const SaveSlot = preload("res://scripts/save/save_slot.gd")
 
 const HIT_HEIGHT := Space.HIT_HEIGHT
 const MONSTER_LAYER := 2
 const RESPAWN_DELAY := 1.2
+enum SaveCommand { NONE, SAVE, LOAD }
 
 @export var connect_test_regions := true
 
 var character_state: CharacterState
 var player_fighter := Fighter.new(100, DefenseProfile.new())
+var save_slot := SaveSlot.new()
+var _save_skill_definitions := {TRAINING_SLASH.skill_id: TRAINING_SLASH}
+var _save_command := SaveCommand.NONE
 var _combat: PlayerCombat
 var _respawn_remaining := 0.0
 var _spawn: Vector3
@@ -54,6 +59,7 @@ func _ready() -> void:
 		_regions.build($Terrain)
 		_regions.region_changed.connect(_hud.show_region)
 		_regions.update_player_position(actor.global_position)
+		_hud.show_save_status()
 	_player_input.configure(player_fighter, character_state.skills, TRAINING_SLASH.skill_id, _hud.is_over_panel)
 	_combat = PlayerCombat.new(actor, camera, _monster, player_fighter,
 		character_state.skills, $Actor/AttackMotion, TRAINING_SLASH)
@@ -62,6 +68,12 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var command := _save_command
+	_save_command = SaveCommand.NONE
+	if command == SaveCommand.SAVE:
+		save_game()
+	elif command == SaveCommand.LOAD and load_game():
+		return
 	if not player_fighter.is_alive():
 		_respawn_remaining -= delta
 		if _respawn_remaining <= 0.0:
@@ -97,7 +109,11 @@ func _on_player_defeated() -> void:
 
 
 func _respawn() -> void:
-	actor.global_position = _spawn
+	_relocate_and_refresh(_spawn)
+
+
+func _relocate_and_refresh(position: Vector3) -> void:
+	actor.global_position = position
 	actor.reset_physics_interpolation()
 	player_fighter.restore()
 	_player_sprite.modulate = Color.WHITE
@@ -106,3 +122,61 @@ func _respawn() -> void:
 	if connect_test_regions:
 		_regions.update_player_position(actor.global_position)
 	_hud.refresh_health()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if connect_test_regions and event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode == KEY_F9 or event.physical_keycode == KEY_F10:
+			_save_command = SaveCommand.SAVE if event.physical_keycode == KEY_F9 else SaveCommand.LOAD
+			get_viewport().set_input_as_handled()
+			return
+	super._unhandled_key_input(event)
+
+
+func save_game() -> bool:
+	if not connect_test_regions or not player_fighter.is_alive():
+		_hud.show_save_status("저장 실패 · 현재 저장할 수 없습니다")
+		return false
+	var world := _regions.save_snapshot(actor.global_position)
+	if _regions.validate_restore(world, actor).is_empty():
+		_hud.show_save_status("저장 실패 · 안전한 평지에서 다시 시도하세요")
+		return false
+	var character := character_state.save_snapshot()
+	var verified := CharacterState.new()
+	if not verified.restore_snapshot(character, _save_skill_definitions):
+		_hud.show_save_status("저장 실패 · 캐릭터 데이터를 저장할 수 없습니다")
+		return false
+	if not save_slot.save_snapshot(character, world):
+		_hud.show_save_status("저장 실패 · " + save_slot.error_message)
+		return false
+	_hud.show_save_status("저장 완료")
+	return true
+
+
+func load_game() -> bool:
+	if not connect_test_regions:
+		return false
+	var snapshot := save_slot.read_snapshot()
+	if snapshot.is_empty():
+		_hud.show_save_status("불러오기 실패 · " + save_slot.error_message)
+		return false
+	var world := _regions.validate_restore(snapshot["world"], actor)
+	if world.is_empty():
+		_hud.show_save_status("불러오기 실패 · 지역·시드·좌표를 확인하세요")
+		return false
+
+	# 지역과 위치가 유효할 때만 기존 객체에 성장값을 적용한다.
+	if not character_state.restore_snapshot(snapshot["character"], _save_skill_definitions):
+		_hud.show_save_status("불러오기 실패 · 캐릭터 데이터가 손상됐습니다")
+		return false
+	_regions.restore_seeds(world)
+	_combat.cancel_on_defeat()
+	_player_input.clear_requests()
+	_respawn_remaining = 0.0
+	actor.velocity = Vector3.ZERO
+	_guard_marker.hide()
+	_training_station.prompt.hide()
+	_relocate_and_refresh(world["position"])
+	_hud.show_region(_regions.active_region)
+	_hud.show_save_status("불러오기 완료")
+	return true

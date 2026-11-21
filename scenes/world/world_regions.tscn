@@ -16,7 +16,6 @@ region_id = &"test_generated"
 display_name = "생성형 테스트 지역"
 kind = 1
 bounds = Rect2(9.5, -7.5, 16, 15)
-seed = 240712
 
 [node name="WorldRegions" type="Node3D"]
 script = ExtResource("1_regions")

@@ -3,7 +3,7 @@ extends RefCounted
 
 
 static func add_box(parent: Node3D, center: Vector3, size: Vector3,
-		material: Material, solid: bool = true) -> void:
+		material: Material, solid: bool = true) -> StaticBody3D:
 	var visual := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = size
@@ -12,7 +12,7 @@ static func add_box(parent: Node3D, center: Vector3, size: Vector3,
 	if not solid:
 		visual.position = center
 		parent.add_child(visual)
-		return
+		return null
 
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
@@ -25,3 +25,4 @@ static func add_box(parent: Node3D, center: Vector3, size: Vector3,
 	shape.size = size
 	collision.shape = shape
 	body.add_child(collision)
+	return body

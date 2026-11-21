@@ -2,6 +2,7 @@ extends RefCounted
 ## 캐릭터 한 명의 영구 성장 데이터. 공유 Resource에는 진행 상태를 쓰지 않는다.
 
 const Definition = preload("res://data/skills/skill_definition.gd")
+const SaveValues = preload("res://scripts/save/save_values.gd")
 const MAX_SKILL_LEVEL := 35
 const MAX_INT := 9223372036854775807
 
@@ -140,3 +141,70 @@ func _add_category_experience(totals: Dictionary, id: StringName, amount: int) -
 
 func _add_without_overflow(current: int, amount: int) -> int:
 	return current + mini(MAX_INT - current, amount)
+
+
+func save_snapshot() -> Dictionary:
+	var owned: Array[String] = []
+	for id in _owned:
+		owned.append(String(id))
+	var subfields := {}
+	for field in _subfield_xp:
+		subfields[String(field)] = SaveValues.encode_totals(_subfield_xp[field])
+	return {
+		"owned": owned, "xp": SaveValues.encode_totals(_skill_xp),
+		"learning": SaveValues.encode_totals(_learning_progress),
+		"fields": SaveValues.encode_totals(_field_xp), "subfields": subfields,
+		"functions": SaveValues.encode_totals(_function_xp),
+	}
+
+
+## 정의는 호출자가 제공한 ID 목록에서만 연결한다. 전체 캐릭터 적용 후 변경 신호가 발행된다.
+func restore_snapshot(snapshot: Dictionary, definitions: Dictionary) -> bool:
+	var progress: Variant = SaveValues.decode_totals(snapshot.get("learning"), 0, definitions.keys())
+	var ids: Variant = snapshot.get("owned")
+	if progress == null or not ids is Array:
+		return false
+	var owned: Dictionary[StringName, Definition] = {}
+	var fields := {}
+	var functions := {}
+	for id in ids:
+		if not id is String:
+			return false
+		var key := StringName(id)
+		var definition := definitions.get(key) as Definition
+		if definition == null or owned.has(key) or progress.get(key, 0) < definition.required_learning_progress:
+			return false
+		owned[key] = definition
+		if not definition.field.is_empty():
+			if not fields.has(definition.field):
+				fields[definition.field] = []
+			fields[definition.field].append(definition.subfield)
+		for category in definition.functions:
+			if not category.is_empty():
+				functions[category] = true
+
+	var skill_xp: Variant = SaveValues.decode_totals(snapshot.get("xp"), 0, owned.keys())
+	var field_xp: Variant = SaveValues.decode_totals(snapshot.get("fields"), 0, fields.keys())
+	var function_xp: Variant = SaveValues.decode_totals(snapshot.get("functions"), 0, functions.keys())
+	var raw_subfields: Variant = snapshot.get("subfields")
+	if skill_xp == null or field_xp == null or function_xp == null or not raw_subfields is Dictionary:
+		return false
+	var subfield_xp: Dictionary[StringName, Dictionary] = {}
+	for field in raw_subfields:
+		if not field is String:
+			return false
+		var field_id := StringName(field)
+		if not fields.has(field_id):
+			return false
+		var totals: Variant = SaveValues.decode_totals(raw_subfields[field], 0, fields[field])
+		if totals == null:
+			return false
+		subfield_xp[field_id] = totals
+
+	_owned = owned
+	_learning_progress = progress
+	_skill_xp = skill_xp
+	_field_xp = field_xp
+	_subfield_xp = subfield_xp
+	_function_xp = function_xp
+	return true
