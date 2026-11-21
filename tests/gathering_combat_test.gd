@@ -89,9 +89,11 @@ func check_targeting() -> void:
 
 	wood.global_position = world.actor.global_position
 	tap(KEY_TAB)
+	var tabs := world.get_node("HUD/UnifiedCharacterMenu/MainLayout/LeftContent") as TabContainer
+	tabs.current_tab = 4
 	await process_frame
 	await process_frame
-	var panel := world.get_node("HUD/UnifiedCharacterMenu/MainLayout/RightInventory/Content/InventoryPanel") as Control
+	var panel := tabs.get_node("Inventory/Content/InventoryPanel") as Control
 	click(panel.get_global_rect().get_center())
 	await ticks(12)
 	check(wood.remaining == 5, "An inventory click never impacts a nearby resource")

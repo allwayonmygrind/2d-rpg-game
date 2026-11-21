@@ -27,9 +27,9 @@ func run_checks() -> void:
 	var controls := world.get_node("HUD/GameplayHUD") as Control
 	var save_status := world.get_node("HUD/LeftFooter/SaveStatus") as Label
 	var tabs := menu.get_node("MainLayout/LeftContent") as TabContainer
-	var right_inventory := menu.get_node("MainLayout/RightInventory") as ScrollContainer
+	var inventory_page := menu.get_node("MainLayout/LeftContent/Inventory") as ScrollContainer
 	var equipment_status := tabs.get_node("Equipment/EquipmentStatus") as Label
-	var currency_area := right_inventory.get_node("Content/CurrencyArea") as Label
+	var currency_area := inventory_page.get_node("Content/CurrencyArea") as Label
 	var skill_panel := tabs.get_node("Skills/SkillPanel") as Control
 	var character_panel := tabs.get_node("Character/CharacterPanel") as Control
 	var list := skill_panel.get_node("%SkillList") as ItemList
@@ -87,21 +87,22 @@ func run_checks() -> void:
 	check(menu.visible and tabs.current_tab == 0, "Holding Tab does not toggle repeatedly")
 	await process_frame
 	await process_frame
-	check(root.get_visible_rect().encloses(menu.get_global_rect()) and tabs.size.x > right_inventory.size.x and
-		tabs.get_global_rect().end.x <= right_inventory.get_global_rect().position.x, "Wide content and narrow inventory fit side by side")
-	check(currency_area.is_visible_in_tree() and currency_area.text == "재화 시스템 준비 중", "Currency area displays its implementation status")
-	for index in [1, 2, 3, 0, 3]:
+	check(root.get_visible_rect().encloses(menu.get_global_rect()) and tabs.get_tab_count() == 5 and
+		not inventory_page.is_visible_in_tree(), "Five independent tabs fit and character starts without inventory")
+	for index in [1, 2, 4, 0, 3]:
 		click_tab(tabs, index)
 		check(tabs.current_tab == index, "The top tab responds to mouse clicks")
 		for page in tabs.get_children():
 			check(page.is_visible_in_tree() == (page.get_index() == index), "Only the selected page is visible")
-		check(right_inventory.is_visible_in_tree(), "Right inventory stays visible after switching left pages")
+		check(inventory_page.is_visible_in_tree() == (index == 4), "Inventory is exclusive to its own tab")
+		if index == 4:
+			check(currency_area.is_visible_in_tree() and currency_area.text == "재화 시스템 준비 중", "Inventory shows the currency implementation status")
 		if index == 1:
 			check(equipment_status.is_visible_in_tree() and equipment_status.text == "장비 시스템 준비 중" and
 				equipment_status.get_parent().get_child_count() == 1, "Equipment shows only an inactive status")
 	await ticks(10)
 	check(not motion.visible, "Tab clicks do not cause a world attack")
-	var search := tabs.get_node("Masteries/MasteryPanel/Content/Search") as LineEdit
+	var search := tabs.get_node("Masteries/MasteryPanel").get_node("%Search") as LineEdit
 	search.grab_focus()
 	check(search.has_focus(), "Mastery search receives GUI focus")
 	var start := world.actor.global_position
@@ -138,7 +139,10 @@ func run_checks() -> void:
 	click_tab(tabs, 1)
 	click_tab(tabs, 0)
 	check(character_scroll.scroll_vertical == 48, "Switching tabs keeps the character scroll position")
-	check(viewport_rect.encloses(right_inventory.get_global_rect()), "Compact viewport also encloses the inventory")
+	click_tab(tabs, 4)
+	await process_frame
+	check(inventory_page.is_visible_in_tree() and viewport_rect.encloses(inventory_page.get_global_rect()), "Compact viewport also encloses the inventory tab")
+	click_tab(tabs, 0)
 	root.size = Vector2i(1280, 720)
 	root.content_scale_mode = scale_mode
 	await process_frame

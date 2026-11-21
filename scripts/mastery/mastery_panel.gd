@@ -3,19 +3,44 @@ extends PanelContainer
 const Masteries = preload("res://scripts/mastery/character_masteries.gd")
 const Definition = preload("res://data/mastery/mastery_definition.gd")
 const Progression = preload("res://scripts/mastery/mastery_progression.gd")
+const Card = preload("res://scenes/mastery_card.tscn")
 const PAGE_SIZE := 100
+const CARD_MIN_WIDTH := 178.0
+const CARD_MAX_WIDTH := 200.0
+const SCROLLBAR_SPACE := 16.0
+const DETAIL_MAX_HEIGHT := 430.0
 
 var _masteries: Masteries
 var _matches: Array[Definition] = []
+var _cards: Dictionary[StringName, Button] = {}
 var _page := 0
+var _selected_id := &""
 
-@onready var _search: LineEdit = $Content/Search
-@onready var _category: OptionButton = $Content/Category
-@onready var _list: ItemList = $Content/Rows
-@onready var _details: Label = $Content/Details
-@onready var _previous: Button = $Content/Paging/Previous
-@onready var _next: Button = $Content/Paging/Next
-@onready var _page_status: Label = $Content/Paging/Status
+@onready var _search: LineEdit = %Search
+@onready var _category: OptionButton = %Category
+@onready var _grid: GridContainer = %Cards
+@onready var _card_area: Control = %CardArea
+@onready var _card_scroll: ScrollContainer = %CardScroll
+@onready var _previous: Button = %Previous
+@onready var _next: Button = %Next
+@onready var _page_status: Label = %Status
+@onready var _detail_scroll: ScrollContainer = %DetailScroll
+@onready var _detail: PanelContainer = %DetailPane
+@onready var _title: Label = %DetailTitle
+@onready var _detail_category: Label = %DetailCategory
+@onready var _level: Label = %DetailLevel
+@onready var _rank: Label = %Rank
+@onready var _total_xp: Label = %TotalXP
+@onready var _level_progress: VBoxContainer = %LevelProgress
+@onready var _progress: ProgressBar = %Progress
+@onready var _progress_xp: Label = %ProgressXP
+@onready var _description: Label = %Description
+
+
+func _ready() -> void:
+	%Close.pressed.connect(_close_details)
+	_card_area.resized.connect(_layout_cards)
+	get_window().size_changed.connect(_layout_cards)
 
 
 func bind_masteries(masteries: Masteries) -> void:
@@ -30,9 +55,8 @@ func bind_masteries(masteries: Masteries) -> void:
 	_category.item_selected.connect(_apply_filters.unbind(1))
 	_previous.pressed.connect(_change_page.bind(-1))
 	_next.pressed.connect(_change_page.bind(1))
-	_list.item_selected.connect(_show_details)
-	masteries.changed.connect(_refresh_visible_rows)
-	visibility_changed.connect(_refresh_visible_rows)
+	masteries.changed.connect(_refresh_visible_cards)
+	visibility_changed.connect(_refresh_visible_cards)
 	_apply_filters()
 
 
@@ -48,46 +72,110 @@ func _change_page(direction: int) -> void:
 
 
 func _render_page() -> void:
-	_list.clear()
+	for child in _grid.get_children():
+		_grid.remove_child(child)
+		child.queue_free()
+	_cards.clear()
 	var first := _page * PAGE_SIZE
 	var end := mini(first + PAGE_SIZE, _matches.size())
 	for index in range(first, end):
-		_list.add_item("")
-		_list.set_item_metadata(_list.item_count - 1, _matches[index].mastery_id)
+		var id := _matches[index].mastery_id
+		var card := Card.instantiate() as Button
+		card.set_meta(&"mastery_id", id)
+		card.pressed.connect(_select_card.bind(id))
+		_grid.add_child(card)
+		_cards[id] = card
+	if not _cards.has(_selected_id):
+		_close_details()
+	_card_scroll.scroll_vertical = 0
 	_previous.disabled = _page == 0
 	_next.disabled = end == _matches.size()
-	_page_status.text = "%d–%d / %d" % [first + 1, end, _matches.size()] if end > 0 else "검색 결과 없음"
-	_details.text = "목록에서 숙련도를 선택하세요." if end > 0 else ""
-	_refresh_visible_rows()
+	_page_status.text = "%d–%d / %d" % [first + 1, end, _matches.size()] if end > 0 else "검색 결과 없음 · 0개"
+	_layout_cards()
+	_refresh_visible_cards()
 
 
-func _refresh_visible_rows() -> void:
+func _layout_cards() -> void:
+	var width := _card_area.size.x
+	if width <= SCROLLBAR_SPACE:
+		return
+	var gap := _grid.get_theme_constant("h_separation")
+	var usable := width - SCROLLBAR_SPACE
+	var columns := maxi(1, floori((usable + gap) / (CARD_MIN_WIDTH + gap)))
+	_grid.columns = columns
+	var card_width := minf(CARD_MAX_WIDTH, floorf((usable - gap * (columns - 1)) / columns))
+	for card: Button in _cards.values():
+		card.custom_minimum_size.x = card_width
+
+	# 다른 카드를 클릭할 왼쪽 영역과 목록 스크롤바를 남겨 둔다.
+	_detail.offset_right = -SCROLLBAR_SPACE
+	_detail.offset_left = _detail.offset_right - minf(350.0, usable * 0.52)
+	_detail.offset_bottom = minf(0.0, DETAIL_MAX_HEIGHT - _card_area.size.y)
+
+
+func _refresh_visible_cards() -> void:
 	if not is_visible_in_tree():
 		return
-	var colors := _masteries.registry.rank_colors
-	var default_color := _list.get_theme_color("font_color")
-	for index in range(_list.item_count):
-		var id: StringName = _list.get_item_metadata(index)
+	var requirement := _masteries.registry.xp_per_level
+	for id: StringName in _cards:
+		var card := _cards[id]
 		var definition := _masteries.registry.get_definition(id)
-		var rank := _masteries.get_rank(id)
-		var rank_name: String = Progression.RANK_NAMES[rank] if rank != Progression.NO_RANK else "경지 미도달"
-		_list.set_item_text(index, "%s  ·  %s  ·  Lv.%d  ·  %d XP  ·  %s" % [
-			definition.display_name, definition.category.display_name, _masteries.get_level(id),
-			_masteries.get_experience(id), rank_name,
-		])
-		var ranked_color := rank != Progression.NO_RANK and colors.size() == Progression.RANK_NAMES.size()
-		_list.set_item_custom_fg_color(index, colors[rank] if ranked_color else default_color)
-	var selected := _list.get_selected_items()
-	if not selected.is_empty():
-		_show_details(selected[0])
+		var level := _masteries.get_level(id)
+		var progress := card.get_node("Content/Progress") as ProgressBar
+		card.get_node("Content/Title").text = definition.display_name
+		card.get_node("Content/Level").text = "Lv.%d" % level
+		card.tooltip_text = "%s · Lv.%d" % [definition.display_name, level]
+		card.set_pressed_no_signal(id == _selected_id)
+		progress.visible = requirement > 0
+		if progress.visible:
+			progress.value = float(_xp_into_level(id, level, requirement)) / float(requirement)
+	_show_details()
 
 
-func _show_details(index: int) -> void:
-	var id: StringName = _list.get_item_metadata(index)
-	var definition := _masteries.registry.get_definition(id)
-	var rank := _masteries.get_rank(id)
-	_details.text = definition.description
-	if rank != Progression.NO_RANK:
-		_details.text += "\n%s · 이 카테고리에서 Lv.%d에 도달한 경지" % [
-			Progression.RANK_NAMES[rank], definition.category.rank_levels[rank],
-		]
+func _select_card(id: StringName) -> void:
+	if _cards.has(_selected_id):
+		_cards[_selected_id].set_pressed_no_signal(false)
+	if _selected_id != id:
+		_detail_scroll.scroll_vertical = 0
+	_selected_id = id
+	_cards[id].set_pressed_no_signal(true)
+	_show_details()
+
+
+func _close_details() -> void:
+	if _cards.has(_selected_id):
+		_cards[_selected_id].set_pressed_no_signal(false)
+	_selected_id = &""
+	_detail.hide()
+
+
+func _xp_into_level(id: StringName, level: int, requirement: int) -> int:
+	# 현재 레벨 시작 XP는 누적 XP 이하이므로 다음 총량을 계산하지 않아도 된다.
+	return _masteries.get_experience(id) - level * requirement
+
+
+func _show_details() -> void:
+	if _selected_id.is_empty():
+		return
+	var definition := _masteries.registry.get_definition(_selected_id)
+
+	var xp := _masteries.get_experience(_selected_id)
+	var level := _masteries.get_level(_selected_id)
+	var rank := _masteries.get_rank(_selected_id)
+	_title.text = definition.display_name
+	_title.tooltip_text = definition.display_name
+	_detail_category.text = "카테고리 · " + definition.category.display_name
+	_level.text = "Lv.%d" % level
+	_total_xp.text = str(xp)
+	_rank.visible = rank != Progression.NO_RANK
+	if _rank.visible:
+		_rank.text = "경지 · %s (도달 기준 Lv.%d)" % [Progression.RANK_NAMES[rank], definition.category.rank_levels[rank]]
+	_description.text = definition.description
+
+	var requirement := _masteries.registry.xp_per_level
+	_level_progress.visible = requirement > 0
+	if requirement > 0:
+		var xp_into_level := _xp_into_level(_selected_id, level, requirement)
+		_progress.value = float(xp_into_level) / float(requirement)
+		_progress_xp.text = "%d / %d XP" % [xp_into_level, requirement]
+	_detail.show()

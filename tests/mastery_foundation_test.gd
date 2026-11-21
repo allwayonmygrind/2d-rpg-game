@@ -87,6 +87,7 @@ func check_large_catalog() -> void:
 	var catalog := Registry.new()
 	var category := Category.new()
 	category.category_id = &"bulk"
+	category.rank_levels = PackedInt64Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 	catalog.xp_per_level = 10
 	for index in range(12000):
 		catalog.definitions.append(definition(StringName("bulk_%d" % index), category))
@@ -99,64 +100,131 @@ func check_large_catalog() -> void:
 	tabs.current_tab = 3
 	var panel := tabs.get_node("Masteries/MasteryPanel")
 	panel.bind_masteries(data)
-	var list := panel.get_node("Content/Rows") as ItemList
-	var next := panel.get_node("Content/Paging/Next") as Button
-	check(list.item_count == 100 and list.get_item_metadata(0) == &"bulk_0", "Only one page of UI entries is populated")
+	var grid := panel.get_node("%Cards") as GridContainer
+	var next := panel.get_node("%Next") as Button
+	var detail := panel.get_node("%DetailPane") as Control
+	check(grid.get_child_count() == 100 and grid.get_child(0).get_meta("mastery_id") == &"bulk_0",
+		"Only one page of the 12,000-entry catalog is created")
+	(grid.get_child(0) as Button).pressed.emit()
+	check(detail.visible, "Selecting opens the detail")
 	next.pressed.emit()
-	check(list.item_count == 100 and list.get_item_metadata(0) == &"bulk_100", "Pagination remains bounded")
+	check(grid.get_child_count() == 100 and grid.get_child(0).get_meta("mastery_id") == &"bulk_100" and not detail.visible,
+		"Pagination remains bounded and closes a detail that left the page")
+	var selected := grid.get_child(0) as Button
+	selected.pressed.emit()
+	check(data.award_action({&"bulk_100": Model.MAX_XP}), "Award the largest representable total")
+	check((panel.get_node("%TotalXP") as Label).text == str(Model.MAX_XP) and
+		(panel.get_node("%ProgressXP") as Label).text == "7 / 10 XP" and
+		is_equal_approx((panel.get_node("%Progress") as ProgressBar).value, 0.7), "Maximum XP stays exact without overflow")
+	check((panel.get_node("%DetailLevel") as Label).text == "Lv.922337203685477580" and
+		(panel.get_node("%Rank") as Label).text.contains("초월"), "Real rank remains visible after transcendence")
 	await process_frame
 	await process_frame
-	var scrollbar := list.get_v_scroll_bar()
-	scrollbar.value = 120
+	var scroll := panel.get_node("%CardScroll") as ScrollContainer
+	scroll.scroll_vertical = 120
 	tabs.current_tab = 0
 	tabs.current_tab = 3
-	check(scrollbar.visible and is_equal_approx(scrollbar.value, 120.0) and list.get_item_metadata(0) == &"bulk_100",
-		"Switching left tabs keeps the mastery page and its list scroll position")
+	check(scroll.scroll_vertical == 120 and detail.visible and selected.button_pressed,
+		"Switching tabs preserves page, selection, detail and scroll")
+	(panel.get_node("%Close") as Button).pressed.emit()
+	check(scroll.scroll_vertical == 120 and not detail.visible, "Closing the detail leaves the card scroll intact")
+	var search := panel.get_node("%Search") as LineEdit
+	search.text = "bulk_100"
+	search.text_changed.emit(search.text)
+	check((panel.get_node("%Previous") as Button).disabled and grid.get_child(0).get_meta("mastery_id") == &"bulk_100",
+		"Filtering resets to first page with matching cards")
+	search.text = "no match"
+	search.text_changed.emit(search.text)
+	check(grid.get_child_count() == 0 and not detail.visible and next.disabled, "No results clears details and disables paging")
+	catalog.xp_per_level = 0
+	search.text = "bulk_100"
+	search.text_changed.emit(search.text)
+	var card := grid.get_child(0) as Button
+	card.pressed.emit()
+	check(not (panel.get_node("%LevelProgress") as Control).visible and not card.get_node("Content/Progress").visible,
+		"Missing requirement hides progress in the card and detail")
 	menu.free()
 
 
 func check_ui_and_respawn() -> void:
-	root.size = Vector2i(1152, 648)
+	var original_scale := root.content_scale_mode
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	root.size = Vector2i(1920, 1080)
 	var world := Scene.instantiate() as World
 	root.add_child(world)
 	world.get_node("Monster").set_physics_process(false)
 	var menu := world.get_node("HUD/UnifiedCharacterMenu") as Control
 	var tabs := menu.get_node("MainLayout/LeftContent") as TabContainer
 	var panel := tabs.get_node("Masteries/MasteryPanel") as Control
-	var list := panel.get_node("Content/Rows") as ItemList
-	var search := panel.get_node("Content/Search") as LineEdit
-	var filter := panel.get_node("Content/Category") as OptionButton
-	var detail := panel.get_node("Content/Details") as Label
+	var grid := panel.get_node("%Cards") as GridContainer
+	var search := panel.get_node("%Search") as LineEdit
+	var filter := panel.get_node("%Category") as OptionButton
+	var detail := panel.get_node("%DetailPane") as Control
+	var title := panel.get_node("%DetailTitle") as Label
 	var motion := world.actor.get_node("AttackMotion") as Node3D
 	key(KEY_TAB)
 	tabs.current_tab = 3
 	await process_frame
-	check(panel.is_visible_in_tree() and list.item_count == 6 and list.get_item_text(0).contains("Lv.0") and
-		list.get_item_text(0).contains("경지 미도달"), "Mastery tab shows all entries, including unpracticed ones")
+	await process_frame
+	check(panel.is_visible_in_tree() and grid.columns > 4 and grid.get_child_count() == 6 and
+		(grid.get_child(0).get_node("Content/Level") as Label).text == "Lv.0", "The FHD grid supports more than four columns and shows actual data")
+	var fhd_columns := grid.columns
+	var menu_fraction := menu.get_global_rect().size / root.get_visible_rect().size
+	check(is_equal_approx(menu_fraction.x, 0.92) and is_equal_approx(menu_fraction.y, 0.90),
+		"The FHD Tab menu fills 92 percent of width and 90 percent of height")
+	var first := grid.get_child(0) as Button
+	check(first.size.x <= 200.0 and is_equal_approx(first.size.y, 79.0), "Cards stay within fixed size limits at FHD")
+	var another := grid.get_child(1) as Button
+	click_control(first)
+	await process_frame
+	check(detail.is_visible_in_tree() and title.text == "벌목" and detail.size.y <= 430.0 and
+		not detail.get_global_rect().has_point(another.get_global_rect().get_center()),
+		"Detail overlays only part of the grid")
+	click_control(another)
+	await process_frame
+	check(detail.is_visible_in_tree() and title.text == "채광" and another.button_pressed and not first.button_pressed,
+		"A background card immediately replaces the already-open detail")
+	click_control(panel.get_node("%Close"))
+	check(not detail.visible and grid.get_child_count() == 6, "Close only hides the floating detail")
 	filter.select(2)
 	filter.item_selected.emit(2)
-	check(list.item_count == 3 and list.get_item_metadata(0) == &"combat", "Category filter shows combat entries")
+	check(grid.get_child_count() == 3 and grid.get_child(0).get_meta("mastery_id") == &"combat", "Category filter shows combat entries")
 	search.text = "검술"
 	search.text_changed.emit(search.text)
-	check(list.item_count == 1 and list.get_item_metadata(0) == &"swordsmanship", "Name search combines with the category filter")
-	list.select(0)
-	list.item_selected.emit(0)
+	check(grid.get_child_count() == 1 and grid.get_child(0).get_meta("mastery_id") == &"swordsmanship", "Search combines with the category filter")
+	var card := grid.get_child(0) as Button
+	card.pressed.emit()
 	var mastery := world.character_state.masteries
 	mastery.award_action({&"swordsmanship": 12})
-	check(list.get_item_text(0).contains("Lv.1") and list.get_item_text(0).contains("12 XP") and detail.text.contains("검을 사용"),
-		"An open row and its description stay in sync with XP")
-	tabs.current_tab = 0
+	check(card.button_pressed and (card.get_node("Content/Level") as Label).text == "Lv.1" and
+		is_equal_approx((card.get_node("Content/Progress") as ProgressBar).value, 0.2) and title.text == "검술" and
+		(panel.get_node("%DetailCategory") as Label).text == "카테고리 · 전투" and
+		(panel.get_node("%TotalXP") as Label).text == "12" and (panel.get_node("%ProgressXP") as Label).text == "2 / 10 XP" and
+		not (panel.get_node("%Rank") as Label).visible and (panel.get_node("%Description") as Label).text.contains("검을 사용"),
+		"Live XP updates the existing selected card and details without inventing a rank")
+	tabs.current_tab = 4
+	check(tabs.get_node("Inventory").is_visible_in_tree() and not detail.is_visible_in_tree(), "Inventory has its own tab")
 	tabs.current_tab = 3
-	check(search.text == "검술" and filter.selected == 2 and list.is_selected(0) and list.item_count == 1,
-		"Switching pages preserves the mastery query, filter and row selection")
 
+	root.size = Vector2i(640, 360)
 	await process_frame
+	await process_frame
+	var card_area := panel.get_node("%CardArea") as Control
+	var detail_scroll := panel.get_node("%DetailScroll") as ScrollContainer
+	var close := panel.get_node("%Close") as Button
+	check(root.get_visible_rect().encloses(menu.get_global_rect()) and grid.columns < fhd_columns and
+		card_area.get_global_rect().encloses(detail.get_global_rect()) and card_area.get_global_rect().encloses(close.get_global_rect()) and
+		detail_scroll.get_v_scroll_bar().visible and not tabs.get_node("Inventory").is_visible_in_tree(),
+		"Compact view uses fewer columns and keeps the close button visible with detail scrolling")
+	check(search.text == "검술" and filter.selected == 2 and card.button_pressed and title.text == "검술",
+		"Resizing and tab switching preserve the filters, selection, and detail")
 	Input.action_press(&"basic_attack")
-	mouse(panel.get_global_rect().get_center(), true)
+	mouse(close.get_global_rect().get_center(), true)
 	await ticks(10)
-	check(not motion.visible, "Clicking or holding attack over the mastery panel cannot attack")
-	mouse(panel.get_global_rect().get_center(), false)
+	check(not motion.visible and world.gathering.target == null, "A click held over the detail cannot attack or gather")
+	mouse(close.get_global_rect().get_center(), false)
 	Input.action_release(&"basic_attack")
+	check(not detail.visible and search.text == "검술" and filter.selected == 2, "Close keeps search and filter")
 	search.grab_focus()
 	key(KEY_ESCAPE)
 	check(not menu.visible, "Escape closes the entire menu from the focused mastery tab")
@@ -165,6 +233,13 @@ func check_ui_and_respawn() -> void:
 	check(world.player_fighter.is_alive() and world.character_state.masteries == mastery and mastery.get_experience(&"swordsmanship") == 12,
 		"Mastery survives player death")
 	world.free()
+	root.content_scale_mode = original_scale
+
+
+func click_control(control: Control) -> void:
+	var point := control.get_global_rect().get_center()
+	mouse(point, true)
+	mouse(point, false)
 
 
 func definition(id: StringName, category: Category) -> Definition:

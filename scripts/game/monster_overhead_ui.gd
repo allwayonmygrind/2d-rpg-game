@@ -16,6 +16,16 @@ var _corner_panels: Array[Control]
 @onready var _bar: ProgressBar = $Content/HealthBar
 
 
+func _ready() -> void:
+	get_viewport().size_changed.connect(_refresh_scale)
+	_refresh_scale()
+
+
+func _refresh_scale() -> void:
+	var stretch := get_viewport().get_stretch_transform().get_scale()
+	scale = Vector2.ONE * maxf(1.0, 0.70 / maxf(0.01, minf(stretch.x, stretch.y)))
+
+
 func bind(target: Node3D, camera: Camera3D, fighter: Fighter, corner_panels: Array[Control],
 		display_name := "", level := 0, title := "") -> void:
 	_target = target
@@ -62,7 +72,8 @@ func _process(_delta: float) -> void:
 		return
 
 	var screen := _camera.unproject_position(head)
-	var rect := Rect2((screen - Vector2(size.x * 0.5, size.y + 5.0)).round(), size)
+	var rendered_size := size * scale
+	var rect := Rect2((screen - Vector2(rendered_size.x * 0.5, rendered_size.y + 5.0)).round(), rendered_size)
 	var viewport := get_viewport_rect()
 	if not viewport.encloses(rect):
 		hide()

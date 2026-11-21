@@ -94,7 +94,7 @@ func write_partial(world: World) -> void:
 	key(KEY_TAB)
 	var tabs := world.get_node("HUD/UnifiedCharacterMenu/MainLayout/LeftContent") as TabContainer
 	tabs.current_tab = 3
-	(tabs.get_node("Masteries/MasteryPanel/Content/Search") as LineEdit).grab_focus()
+	(tabs.get_node("Masteries/MasteryPanel").get_node("%Search") as LineEdit).grab_focus()
 	key(KEY_F9)
 	await ticks(3)
 	var saved := world.save_slot.read_snapshot()
@@ -129,9 +129,14 @@ func restore_partial(world: World) -> void:
 	key(KEY_TAB)
 	var tabs := world.get_node("HUD/UnifiedCharacterMenu/MainLayout/LeftContent") as TabContainer
 	tabs.current_tab = 3
-	(tabs.get_node("Masteries/MasteryPanel/Content/Search") as LineEdit).grab_focus()
+	var mastery_panel := tabs.get_node("Masteries/MasteryPanel")
+	var mastery_card := mastery_panel.get_node("%Cards").get_child(0) as Button
+	mastery_card.pressed.emit()
+	(mastery_panel.get_node("%Search") as LineEdit).grab_focus()
 	key(KEY_F10)
 	await ticks(3)
+	check(mastery_card.button_pressed and (mastery_panel.get_node("%TotalXP") as Label).text == str(BIG_XP) and
+		(mastery_panel.get_node("%ProgressXP") as Label).text == "3 / 10 XP", "Restored XP refreshes the already-selected mastery detail")
 	tabs.current_tab = 0
 	check(world.character_state == state and state.skills == skills, "Bound state objects are reused")
 	check(state.masteries.get_experience(&"woodcutting") == BIG_XP, "V5 mastery XP restores exactly in another process")

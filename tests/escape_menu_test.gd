@@ -44,12 +44,12 @@ func run_checks() -> void:
 	for action in ["Resume", "OpenSettings", "OpenMain"]:
 		check(pages.has_node("Root/" + action), "Escape keeps " + action)
 	world.get_node("HUD").show_save_status("저장 완료")
-	var inventory := character.get_node("MainLayout/RightInventory/Content/InventoryPanel")
+	var inventory := character.get_node("MainLayout/LeftContent/Inventory/Content/InventoryPanel")
 	check(not inventory.has_node("Content/GatheringMode"), "Inventory no longer owns gathering settings")
 	tap(KEY_TAB)
 	var tabs := character.get_node("MainLayout/LeftContent") as TabContainer
 	tabs.current_tab = 3
-	(tabs.get_node("Masteries/MasteryPanel/Content/Search") as LineEdit).grab_focus()
+	(tabs.get_node("Masteries/MasteryPanel").get_node("%Search") as LineEdit).grab_focus()
 	tap(KEY_ESCAPE)
 	check(not menu.visible and not character.visible, "Esc closes only the character menu, even when searching")
 	tap(KEY_ESCAPE)

@@ -27,6 +27,7 @@ func _ready() -> void:
 	_mode.add_item("홀드형", Settings.Mode.HOLD)
 	_mode.item_selected.connect(func(index: int): mode_requested.emit(_mode.get_item_id(index)))
 	resized.connect(_layout_panel)
+	get_viewport().size_changed.connect(_layout_panel)
 	_show_page(_root)
 
 
@@ -72,5 +73,8 @@ func _layout_panel() -> void:
 		preferred = Vector2(320, 242)
 	elif _current == _settings:
 		preferred.y = 352
-	_panel.size = preferred.min(size - Vector2(32, 52))
-	_panel.position = ((size - _panel.size) * 0.5).floor()
+	var stretch := get_viewport().get_stretch_transform().get_scale()
+	var ui_scale := maxf(1.0, 0.65 / maxf(0.01, minf(stretch.x, stretch.y)))
+	_panel.scale = Vector2.ONE * ui_scale
+	_panel.size = preferred.min((size - Vector2(32, 52)) / ui_scale)
+	_panel.position = ((size - _panel.size * ui_scale) * 0.5).floor()
