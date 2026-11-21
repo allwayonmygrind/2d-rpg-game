@@ -58,3 +58,8 @@ theme_override_constants/outline_size = 5
 
 [node name="HitText" type="Node2D" parent="HUD" index="1"]
 script = ExtResource("3_feedback")
+
+[node name="SkillStatus" type="Label" parent="HUD/Controls" index="3"]
+theme_override_colors/font_color = Color(1, 0.79, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.10, 0.15, 1)
+theme_override_constants/outline_size = 5

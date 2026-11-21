@@ -7,11 +7,17 @@ const SWEEP_END := 0.175
 const DURATION := 0.29
 const SWEEP_ANGLE := 72.0
 
+var _basic_trail: StandardMaterial3D
+var _skill_trail: StandardMaterial3D
+
 @onready var _weapon: Node3D = $Weapon
 @onready var _trail: MeshInstance3D = $Trail
 
 
 func _ready() -> void:
+	_basic_trail = _trail.material_override as StandardMaterial3D
+	_skill_trail = _basic_trail.duplicate() as StandardMaterial3D
+	_skill_trail.albedo_color = Color(1.0, 0.66, 0.34, 0.78)
 	var ribbon := ImmediateMesh.new()
 	ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	for segment in range(16):
@@ -25,6 +31,11 @@ func _ready() -> void:
 			ribbon.surface_add_vertex(vertex)
 	ribbon.surface_end()
 	_trail.mesh = ribbon
+
+
+func set_skill_style(is_skill: bool, reach_scale: float) -> void:
+	_trail.material_override = _skill_trail if is_skill else _basic_trail
+	_trail.scale = Vector3(reach_scale, 1.0, reach_scale)
 
 
 func show_pose(elapsed: float, facing: Vector2) -> void:

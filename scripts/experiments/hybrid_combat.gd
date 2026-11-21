@@ -9,8 +9,13 @@ const Fighter = preload("res://scripts/experiments/hybrid_fighter.gd")
 const Monster = preload("res://scripts/experiments/hybrid_monster.gd")
 const Space = preload("res://scripts/experiments/hybrid_combat_space.gd")
 const DefenseProfile = preload("res://scripts/combat/defense_profile.gd")
+const SkillDefinition = preload("res://data/skills/skill_definition.gd")
+const MeleeSkillEffect = preload("res://data/skills/melee_skill_effect.gd")
+const TRAINING_SLASH = preload("res://data/skills/test_training_slash.tres")
 
 const ATTACK_REACH := 2.25
+# 기존 2D 기본 공격 사거리 74px를 3D 실험 기본 공격 거리로 환산한다.
+const WORLD_UNITS_PER_PIXEL := ATTACK_REACH / 74.0
 const HIT_HEIGHT := Space.HIT_HEIGHT
 const MONSTER_LAYER := 2
 # 기존 2D 테스트 월드의 이동 대비 속도 배율을 3D 단위에 적용한다.
@@ -23,7 +28,12 @@ var character_state: CharacterState
 var player_fighter := Fighter.new(100, DefenseProfile.new())
 var _cooldown := 0.0
 var _attack_pending := false
+var _skill_pending := false
+var _skill_cooldown := 0.0
+var _training_effect: MeleeSkillEffect
+var _skill_swing := false
 var _click_position := Vector2.ZERO
+var _mouse_position := Vector2.ZERO
 var _swing_facing := Vector2(0, -1)
 var _attack_elapsed := -1.0
 var _dodge_remaining := 0.0
@@ -40,12 +50,20 @@ var _spawn: Vector3
 @onready var _attack_motion: AttackMotion = $Actor/AttackMotion
 @onready var _feedback: FloatingHitText = $HUD/HitText
 @onready var _combat_status: Label = $HUD/Controls/CombatStatus
+@onready var _skill_status: Label = $HUD/Controls/SkillStatus
 
 
 func _ready() -> void:
 	_angle_index = 1
 	super._ready()
+	_mouse_position = get_viewport().get_mouse_position()
 	character_state = CharacterState.new(PLAYER_DEFINITION)
+	_training_effect = TRAINING_SLASH.effects[0] as MeleeSkillEffect
+	# 이 실험에 한해 기존 학습 요구량을 채워 습득한 상태로 시작한다.
+	character_state.skills.add_learning_progress(TRAINING_SLASH, TRAINING_SLASH.required_learning_progress)
+	character_state.skills.try_acquire(TRAINING_SLASH)
+	character_state.skills.changed.connect(_update_skill_status)
+	_update_skill_status()
 	_spawn = actor.global_position
 	actor.collision_mask |= MONSTER_LAYER
 	var monster_sprite := _player_sprite.duplicate() as Sprite3D
@@ -58,7 +76,7 @@ func _ready() -> void:
 	_monster.respawned.connect(_update_status)
 	player_fighter.hit_resolved.connect(_show_hit.bind(actor))
 	player_fighter.defeated.connect(_on_player_defeated)
-	$HUD/Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nSpace 회피  ·  V 카메라 각도"
+	$HUD/Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nQ 훈련 베기  ·  Space 회피  ·  V 카메라 각도"
 	_update_status()
 
 
@@ -76,16 +94,14 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_cooldown = maxf(0.0, _cooldown - delta)
+	_skill_cooldown = maxf(0.0, _skill_cooldown - delta)
 	# 클릭 당시의 화면 위치를 해당 물리 프레임의 카메라로 변환한다.
-	var screen_point := _click_position if _attack_pending else get_viewport().get_mouse_position()
+	var screen_point := _click_position if _attack_pending else _mouse_position
 	_update_aim(screen_point)
 	var direction := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	_update_defense(delta, direction)
 	_advance_attack(delta)
-	if not player_fighter.guarding and not player_fighter.evading:
-		if _attack_pending or Input.is_action_pressed(&"basic_attack"):
-			_start_attack()
-	_attack_pending = false
+	_handle_attack_requests()
 	var movement := _dodge_direction * DODGE_SPEED if player_fighter.evading else direction * MOVE_SPEED
 	_move_actor(movement, delta)
 	var shown_facing := _swing_facing if _attack_elapsed >= 0.0 else player_fighter.facing
@@ -111,10 +127,14 @@ func _update_defense(delta: float, direction: Vector2) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		_mouse_position = event.position
 	if not player_fighter.is_alive():
 		return
 	if event.is_action_pressed(&"combat_dodge"):
 		_dodge_requested = true
+	elif event.is_action_pressed(&"training_slash"):
+		_skill_pending = true
 	elif event is InputEventMouseButton and event.is_action_pressed(&"basic_attack"):
 		_click_position = event.position
 		_attack_pending = true
@@ -131,12 +151,48 @@ func _update_aim(screen_point: Vector2) -> void:
 			player_fighter.facing = offset.normalized()
 
 
-func _start_attack() -> void:
-	if _cooldown > 0.0 or _attack_elapsed >= 0.0:
+func _handle_attack_requests() -> void:
+	# 각 입력은 자체 재사용 대기시간을 따르며, 모션만 한 번에 하나씩 재생한다.
+	if player_fighter.guarding or player_fighter.evading:
+		_attack_pending = false
+		_skill_pending = false
 		return
-	_cooldown = Rules.BASIC_INTERVAL
+	if _skill_cooldown > 0.0:
+		_skill_pending = false
+	if _cooldown > 0.0:
+		_attack_pending = false
+	if _attack_elapsed >= 0.0:
+		return
+	if _skill_pending:
+		_skill_pending = false
+		_update_aim(_mouse_position)
+		# 실제 적중 결과로 XP를 결정하므로 시작 시에는 XP를 주지 않는다.
+		if character_state.skills.try_use_skill(TRAINING_SLASH.skill_id, 0, _begin_training_slash):
+			return
+	if _cooldown <= 0.0 and (_attack_pending or Input.is_action_pressed(&"basic_attack")):
+		if _attack_pending:
+			_update_aim(_click_position)
+		_attack_pending = false
+		_start_attack(false)
+
+
+func _begin_training_slash(_definition: SkillDefinition, _level: int) -> bool:
+	if _training_effect == null:
+		return false
+	_start_attack(true)
+	return true
+
+
+func _start_attack(is_skill: bool) -> void:
+	_skill_swing = is_skill
+	if is_skill:
+		_skill_cooldown = _training_effect.cooldown
+	else:
+		_cooldown = Rules.BASIC_INTERVAL
 	_attack_elapsed = 0.0
 	_swing_facing = player_fighter.facing
+	var trail_scale := _training_effect.reach * WORLD_UNITS_PER_PIXEL / ATTACK_REACH if is_skill else 1.0
+	_attack_motion.set_skill_style(is_skill, trail_scale)
 
 
 func _advance_attack(delta: float) -> void:
@@ -151,18 +207,30 @@ func _advance_attack(delta: float) -> void:
 
 
 func _resolve_attack() -> void:
+	if _skill_swing:
+		var damage := _strike(_training_effect.damage, _training_effect.reach * WORLD_UNITS_PER_PIXEL, _training_effect.half_angle)
+		var experience := _training_effect.hit_xp if damage > 0 else _training_effect.practice_xp
+		character_state.skills.record_skill_experience(TRAINING_SLASH.skill_id, experience)
+	else:
+		_strike(Rules.BASIC_DAMAGE, ATTACK_REACH, Rules.BASIC_HALF_ANGLE)
+
+
+func _strike(damage: int, reach: float, half_angle: float) -> int:
 	if not _monster.fighter.is_alive():
-		return
-	var minimum_dot := cos(deg_to_rad(Rules.BASIC_HALF_ANGLE))
-	if not Rules.is_in_melee_arc(_horizontal_offset(_monster.global_position), _swing_facing, ATTACK_REACH, minimum_dot):
+		return 0
+	var offset := _horizontal_offset(_monster.global_position)
+	var minimum_dot := cos(deg_to_rad(half_angle))
+	if not Rules.is_in_melee_arc(offset, _swing_facing, reach, minimum_dot):
 		_update_status("빗나감")
-		return
+		return 0
 	if not Space.clear_path(actor, _monster):
 		_update_status("엄폐로 차단됨")
-		return
+		return 0
 
-	_monster.fighter.take_hit(Rules.BASIC_DAMAGE, -_horizontal_offset(_monster.global_position).normalized())
-	_update_status("적중" if _monster.fighter.is_alive() else "쓰러짐")
+	var applied := _monster.fighter.take_hit(damage, -offset.normalized())
+	if applied > 0:
+		_update_status("적중" if _monster.fighter.is_alive() else "쓰러짐")
+	return applied
 
 
 func _show_hit(applied: int, outcome: Fighter.Outcome, body: CharacterBody3D) -> void:
@@ -184,6 +252,8 @@ func _on_player_defeated() -> void:
 	_dodge_requested = false
 	_dodge_cooldown = 0.0
 	_cooldown = 0.0
+	_skill_cooldown = 0.0
+	_skill_pending = false
 	_attack_elapsed = -1.0
 	_attack_pending = false
 	actor.velocity = Vector3.ZERO
@@ -203,3 +273,19 @@ func _update_status(result := "") -> void:
 	]
 	if not result.is_empty():
 		_combat_status.text += "  ·  " + result
+
+
+func _update_skill_status() -> void:
+	var skills := character_state.skills
+	var id: StringName = TRAINING_SLASH.skill_id
+	var categories := PackedStringArray([
+		"%s %d XP" % [TRAINING_SLASH.field, skills.get_field_experience(TRAINING_SLASH.field)],
+		"%s %d XP" % [TRAINING_SLASH.subfield, skills.get_subfield_experience(TRAINING_SLASH.field, TRAINING_SLASH.subfield)],
+	])
+	var functions := PackedStringArray()
+	for category in TRAINING_SLASH.functions:
+		functions.append("%s %d XP" % [category, skills.get_function_experience(category)])
+	_skill_status.text = "Q %s  ·  Lv.%d  ·  누적 %d XP\n%s\n%s" % [
+		TRAINING_SLASH.display_name, skills.get_skill_level(id), skills.get_skill_experience(id),
+		"  ·  ".join(categories), "  ·  ".join(functions),
+	]

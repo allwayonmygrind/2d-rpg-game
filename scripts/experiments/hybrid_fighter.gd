@@ -27,12 +27,12 @@ func is_alive() -> bool:
 	return health > 0
 
 
-func take_hit(amount: int, toward_attacker: Vector2) -> void:
+func take_hit(amount: int, toward_attacker: Vector2) -> int:
 	if not is_alive() or amount <= 0:
-		return
+		return 0
 	if evading:
 		hit_resolved.emit(0, Outcome.EVADED)
-		return
+		return 0
 	var adjusted := amount
 	var outcome := Outcome.DAMAGE
 	if defense != null and defense.blocks_hit(guarding, facing, toward_attacker):
@@ -43,6 +43,7 @@ func take_hit(amount: int, toward_attacker: Vector2) -> void:
 	hit_resolved.emit(applied, outcome)
 	if not is_alive():
 		defeated.emit()
+	return applied
 
 
 func restore() -> void:

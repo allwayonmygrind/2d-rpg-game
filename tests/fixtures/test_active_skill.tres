@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="SkillDefinition" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="SkillDefinition" format=3 uid="uid://c08lyq8u5lr4p"]
 
-[ext_resource type="Script" path="res://data/skills/skill_definition.gd" id="1_definition"]
-[ext_resource type="Script" path="res://data/skills/skill_effect.gd" id="2_effect"]
+[ext_resource type="Script" uid="uid://fvg4bug2q5eh" path="res://data/skills/skill_definition.gd" id="1_definition"]
+[ext_resource type="Script" uid="uid://dqragg6131al6" path="res://data/skills/skill_effect.gd" id="2_effect"]
 
 [sub_resource type="Resource" id="Resource_effect"]
 script = ExtResource("2_effect")
