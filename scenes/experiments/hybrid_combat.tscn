@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_world.tscn" id="1_world"]
 [ext_resource type="Script" path="res://scripts/experiments/hybrid_combat.gd" id="2_combat"]
@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_training_station.tscn" id="6_station"]
 [ext_resource type="Resource" path="res://data/skills/test_training_slash.tres" id="7_skill"]
 [ext_resource type="Script" path="res://scripts/experiments/hybrid_attack_warning.gd" id="8_warning"]
+[ext_resource type="PackedScene" path="res://scenes/skill_panel.tscn" id="9_skill_panel"]
+[ext_resource type="PackedScene" path="res://scenes/character_panel.tscn" id="10_character_panel"]
 
 [sub_resource type="StandardMaterial3D" id="Material_warning"]
 transparency = 1
@@ -83,3 +85,14 @@ script = ExtResource("3_feedback")
 theme_override_colors/font_color = Color(1, 0.79, 0.55, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.10, 0.15, 1)
 theme_override_constants/outline_size = 5
+
+[node name="SkillPanel" parent="HUD" index="2" instance=ExtResource("9_skill_panel")]
+visible = false
+anchor_right = 0.5
+offset_top = 160.0
+offset_right = -8.0
+
+[node name="CharacterPanel" parent="HUD" index="3" instance=ExtResource("10_character_panel")]
+visible = false
+anchor_left = 0.66
+offset_left = 0.0

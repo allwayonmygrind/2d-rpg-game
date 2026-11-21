@@ -13,6 +13,8 @@ const SkillDefinition = preload("res://data/skills/skill_definition.gd")
 const MeleeSkillEffect = preload("res://data/skills/melee_skill_effect.gd")
 const TRAINING_SLASH = preload("res://data/skills/test_training_slash.tres")
 const TrainingStation = preload("res://scripts/experiments/hybrid_training_station.gd")
+const SkillPanel = preload("res://scripts/skills/skill_panel.gd")
+const CharacterPanel = preload("res://scripts/character_panel.gd")
 
 const ATTACK_REACH := 2.25
 # 기존 2D 기본 공격 사거리 74px를 3D 실험 기본 공격 거리로 환산한다.
@@ -29,6 +31,7 @@ var character_state: CharacterState
 var player_fighter := Fighter.new(100, DefenseProfile.new())
 var _cooldown := 0.0
 var _attack_pending := false
+var _attack_pressed_on_panel := false
 var _skill_pending := false
 var _training_requested := false
 var _skill_cooldown := 0.0
@@ -54,6 +57,8 @@ var _spawn: Vector3
 @onready var _combat_status: Label = $HUD/Controls/CombatStatus
 @onready var _skill_status: Label = $HUD/Controls/SkillStatus
 @onready var _training_station: TrainingStation = $TrainingStation
+@onready var _skill_panel: SkillPanel = $HUD/SkillPanel
+@onready var _character_panel: CharacterPanel = $HUD/CharacterPanel
 
 
 func _ready() -> void:
@@ -61,6 +66,8 @@ func _ready() -> void:
 	super._ready()
 	_mouse_position = get_viewport().get_mouse_position()
 	character_state = CharacterState.new(PLAYER_DEFINITION)
+	_skill_panel.bind_skills(character_state.skills)
+	_character_panel.bind_character(character_state)
 	_training_effect = TRAINING_SLASH.effects[0] as MeleeSkillEffect
 	character_state.skills.changed.connect(_update_skill_status)
 	_update_skill_status()
@@ -76,7 +83,7 @@ func _ready() -> void:
 	_monster.respawned.connect(_update_status)
 	player_fighter.hit_resolved.connect(_show_hit.bind(actor))
 	player_fighter.defeated.connect(_on_player_defeated)
-	$HUD/Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nSpace 회피  ·  V 카메라 각도"
+	$HUD/Controls/Guide.text = "WASD 이동  ·  좌클릭 공격  ·  우클릭 방어\nSpace 회피  ·  V 카메라 각도  ·  J 스킬창  ·  K 상태창"
 	_update_status()
 
 
@@ -127,9 +134,23 @@ func _update_defense(delta: float, direction: Vector2) -> void:
 	player_fighter.guarding = not player_fighter.evading and _attack_elapsed < 0.0 and Input.is_action_pressed(&"combat_guard")
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		_mouse_position = event.position
+	if event is InputEventMouseButton and event.is_action(&"basic_attack"):
+		# GUI가 클릭을 소비해도 누름의 시작 위치와 해제를 추적한다.
+		_attack_pressed_on_panel = event.pressed and _is_over_panel(event.position)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"toggle_skill_panel"):
+		_skill_panel.visible = not _skill_panel.visible
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed(&"toggle_character_panel"):
+		_character_panel.visible = not _character_panel.visible
+		get_viewport().set_input_as_handled()
+		return
 	if not player_fighter.is_alive():
 		return
 	if event.is_action_pressed(&"combat_dodge"):
@@ -138,9 +159,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_skill_pending = true
 	elif event.is_action_pressed(&"train_skill"):
 		_training_requested = true
-	elif event is InputEventMouseButton and event.is_action_pressed(&"basic_attack"):
+	elif event is InputEventMouseButton and event.is_action_pressed(&"basic_attack") and not _attack_pressed_on_panel:
 		_click_position = event.position
 		_attack_pending = true
+
+
+func _is_over_panel(point: Vector2) -> bool:
+	return (_skill_panel.visible and _skill_panel.get_global_rect().has_point(point)) or \
+		(_character_panel.visible and _character_panel.get_global_rect().has_point(point))
 
 
 func _update_training() -> void:
@@ -181,7 +207,8 @@ func _handle_attack_requests() -> void:
 		# 실제 적중 결과로 XP를 결정하므로 시작 시에는 XP를 주지 않는다.
 		if character_state.skills.try_use_skill(TRAINING_SLASH.skill_id, 0, _begin_training_slash):
 			return
-	if _cooldown <= 0.0 and (_attack_pending or Input.is_action_pressed(&"basic_attack")):
+	var holding_attack := Input.is_action_pressed(&"basic_attack") and not _attack_pressed_on_panel and not _is_over_panel(_mouse_position)
+	if _cooldown <= 0.0 and (_attack_pending or holding_attack):
 		if _attack_pending:
 			_update_aim(_click_position)
 		_attack_pending = false
