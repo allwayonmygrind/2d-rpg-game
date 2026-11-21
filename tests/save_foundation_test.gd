@@ -9,6 +9,8 @@ const Slot = preload("res://scripts/save/save_slot.gd")
 const Regions = preload("res://scripts/world/world_regions.gd")
 const Layout = preload("res://scripts/world/region_layout.gd")
 const Monster = preload("res://scripts/experiments/hybrid_monster.gd")
+const Site = preload("res://scripts/gathering/gathering_resource.gd")
+const Settings = preload("res://scripts/gathering/gathering_settings.gd")
 
 const BIG_XP := 9007199254740993
 const FIXED_POSITION := Vector3(-1.5, 0, 4.2)
@@ -29,6 +31,7 @@ func _initialize() -> void:
 func run_checks() -> void:
 	var world := Scene.instantiate() as World
 	world.save_slot = Slot.new(true)
+	world.gathering_settings.mode = Settings.Mode.TOGGLE
 	root.add_child(world)
 	world.get_node("Monster").set_physics_process(false)
 	var phases := OS.get_cmdline_user_args()
@@ -83,11 +86,16 @@ func write_partial(world: World) -> void:
 	monster.fighter.take_hit(monster.fighter.max_health - MONSTER_HP, Vector2.RIGHT)
 	world.inventory.add_item(&"test_wood", BIG_XP)
 	world.inventory.add_item(&"test_stone", 4)
+	var wood := world.get_node("GatheringSites/Wood") as Site
+	var ore := world.get_node("GatheringSites/Stone") as Site
+	wood.restore_remaining(6)
+	ore.restore_remaining(0)
 	key(KEY_F9)
 	await ticks(3)
 	var saved := world.save_slot.read_snapshot()
 	check(saved.get("version") == Slot.VERSION, "F9 creates a versioned test save")
-	check(saved.get("inventory") == {"test_wood": str(BIG_XP), "test_stone": "4"}, "F9 writes exact inventory quantities to v3")
+	check(saved.get("inventory") == {"test_wood": str(BIG_XP), "test_stone": "4"}, "F9 writes exact inventory quantities")
+	check(saved.get("resources") == {wood.save_id: "6", ore.save_id: "0"}, "F9 writes partial and exhausted sites")
 	check(saved.get("monsters", {}).get(monster.save_id, {}).get("hp") == MONSTER_HP, "F9 records the injured monster under its stable ID")
 	check((world.get_node("HUD/SaveStatus") as Label).text.contains("저장 완료"), "HUD confirms save")
 	check(saved.get("character", {}).get("experience") == str(BIG_XP), "64-bit XP is preserved as decimal")
@@ -104,6 +112,8 @@ func restore_partial(world: World) -> void:
 	var state := world.character_state
 	var skills := state.skills
 	var monster := world.get_node("Monster") as Monster
+	var wood := world.get_node("GatheringSites/Wood") as Site
+	var ore := world.get_node("GatheringSites/Stone") as Site
 	check(state.level == 1 and skills.get_learning_progress(World.TRAINING_SLASH.skill_id) == 0, "Fresh process starts with a fresh state")
 	check(world.inventory.get_item_ids().is_empty(), "Inventory starts empty in a fresh process")
 	check(monster.fighter.health == monster.fighter.max_health, "Fresh process starts with a healthy monster")
@@ -112,15 +122,23 @@ func restore_partial(world: World) -> void:
 	key(KEY_F10)
 	await ticks(3)
 	check(world.character_state == state and state.skills == skills, "Bound state objects are reused")
-	check(world.inventory.get_quantity(&"test_wood") == BIG_XP and world.inventory.get_quantity(&"test_stone") == 4, "V3 restores exact item quantities in a new process")
+	check(world.inventory.get_quantity(&"test_wood") == BIG_XP and world.inventory.get_quantity(&"test_stone") == 4, "V4 restores exact item quantities in a new process")
+	check(wood.remaining == 6 and ore.remaining == 0, "Restart restores resources without replenishing them")
 	check(world.actor.global_position.distance_to(FIXED_POSITION) < 0.02, "Load restores fixed-region position")
 	check(monster.global_position.is_equal_approx(MONSTER_POSITION) and monster.fighter.health == MONSTER_HP and monster.fighter.facing == MONSTER_FACING, "Restart restores live monster position, HP and facing")
 	# The old monster position overlaps the saved player position and will be replaced.
 	monster.global_position = FIXED_POSITION
 	monster.fighter.take_hit(7, Vector2.RIGHT)
+	world.actor.global_position = wood.global_position + Vector3.BACK * 0.5
+	await ticks(3)
+	key(KEY_E)
+	await ticks(3)
+	check(world.gathering.target == wood, "A timed gathering action is active before F10")
+	wood.restore_remaining(2)
 	key(KEY_F10)
 	await ticks(3)
 	check(monster.global_position.is_equal_approx(MONSTER_POSITION) and monster.fighter.health == MONSTER_HP, "Repeated F10 restores both bodies using their saved positions")
+	check(wood.remaining == 6 and world.gathering.target == null and world.inventory.get_quantity(&"test_wood") == BIG_XP, "F10 restores resources and cancels the unfinished action")
 	check(state.level == 6 and state.current_experience == BIG_XP and state.get_unspent_points() == 7, "Level, exact XP and unspent points restored")
 	check(state.get_stat_value(&"STR", State.Source.BASE) == 8 and state.get_stat_value(&"STR", State.Source.LEVEL_INVESTMENT) == 2 and state.get_stat_value(&"STR", State.Source.TRAINING) == 4 and state.get_stat_value(&"STR", State.Source.PERMANENT_REWARD) == -1, "All permanent sources restored separately")
 	check(state.get_stat_value(&"STR", State.Source.TEMPORARY_MODIFIER) == 0 and state.get_total_stat(&"STR") == 13, "Temporary modifiers do not restore")
@@ -143,7 +161,8 @@ func restore_partial(world: World) -> void:
 	world_data["player_region"] = "test_generated"
 	world_data["position"] = [GENERATED_POSITION.x, GENERATED_POSITION.y, GENERATED_POSITION.z]
 	var monsters: Dictionary = world.save_slot.read_snapshot()["monsters"]
-	check(world.save_slot.save_snapshot(state.save_snapshot(), world_data, monsters, world.inventory.save_snapshot()), "Write generated-region fixture")
+	var resources: Dictionary = world.save_slot.read_snapshot()["resources"]
+	check(world.save_slot.save_snapshot(state.save_snapshot(), world_data, monsters, world.inventory.save_snapshot(), resources), "Write generated-region fixture")
 	check(world.load_game() and world.actor.global_position.is_equal_approx(GENERATED_POSITION), "Load changes layout and restores generated position")
 	monster.fighter.take_hit(monster.fighter.max_health, Vector2.RIGHT)
 	check(world.save_game(), "Save current generated world")
@@ -188,6 +207,7 @@ func restore_full(world: World) -> void:
 	check(skills.get_skill_experience(id) == 43, "Loaded skill can be used normally")
 
 	var valid := world.save_slot.read_snapshot()
+	test_resource_restore_rules(world, monster, regions, valid)
 	test_inventory_restore_rules(world, monster, regions, valid)
 	await test_monster_restore_rules(world, monster, valid, home)
 	var previous := state.save_snapshot()
@@ -292,8 +312,9 @@ func test_monster_restore_rules(world: World, monster: Monster, saved: Dictionar
 	legacy["version"] = Slot.LEGACY_VERSION
 	legacy.erase("monsters")
 	legacy.erase("inventory")
+	legacy.erase("resources")
 	write_raw(JSON.stringify(legacy))
-	check(world.load_game() and world.actor.global_position.is_equal_approx(player_position) and monster.save_snapshot() == observed and world.inventory.get_item_ids().is_empty(), "Version 1 restores player and world, keeps the current monster, and clears inventory")
+	check(world.load_game() and world.actor.global_position.is_equal_approx(player_position) and monster.save_snapshot() == observed and world.inventory.get_item_ids().is_empty() and resources_at_defaults(world), "Version 1 restores player and world, keeps the monster, clears inventory and resets resources")
 
 
 func test_inventory_restore_rules(world: World, monster: Monster, regions: Regions, saved: Dictionary) -> void:
@@ -310,7 +331,7 @@ func test_inventory_restore_rules(world: World, monster: Monster, regions: Regio
 		rejected["monsters"][monster.save_id]["facing"] = [1, 0]
 		rejected["inventory"] = invalid
 		write_raw(JSON.stringify(rejected))
-		check(not world.load_game(), "Reject invalid v3 inventory: %s" % str(invalid))
+		check(not world.load_game(), "Reject invalid inventory in current version: %s" % str(invalid))
 	check(world.character_state.save_snapshot() == state and world.inventory.save_snapshot() == inventory and
 		monster.save_snapshot() == monster_state and world.actor.global_position == position and
 		regions.generated_region.seed == seed and regions.world_seed == WORLD_SEED,
@@ -319,13 +340,56 @@ func test_inventory_restore_rules(world: World, monster: Monster, regions: Regio
 	var v2 := saved.duplicate(true)
 	v2["version"] = Slot.MONSTER_VERSION
 	v2.erase("inventory")
+	v2.erase("resources")
 	v2["monsters"][monster.save_id]["facing"] = [1, 0]
 	var v2_content := JSON.stringify(v2)
 	write_raw(v2_content)
-	check(world.load_game() and world.inventory.get_item_ids().is_empty() and monster.fighter.facing == Vector2.RIGHT, "Version 2 clears inventory and still restores monster state")
+	check(world.load_game() and world.inventory.get_item_ids().is_empty() and monster.fighter.facing == Vector2.RIGHT and resources_at_defaults(world), "Version 2 clears inventory, resets resources and still restores the monster")
 	check(FileAccess.get_file_as_string(Slot.TEST_PATH) == v2_content, "Loading a legacy save does not rewrite it")
 	write_raw(JSON.stringify(saved))
-	check(world.load_game() and world.inventory.save_snapshot() == inventory, "The current v3 save remains loadable")
+	check(world.load_game() and world.inventory.save_snapshot() == inventory, "The current save remains loadable")
+
+
+func test_resource_restore_rules(world: World, monster: Monster, regions: Regions, saved: Dictionary) -> void:
+	var wood := world.get_node("GatheringSites/Wood") as Site
+	var ore := world.get_node("GatheringSites/Stone") as Site
+	var state := world.character_state.save_snapshot()
+	var inventory := world.inventory.save_snapshot()
+	var monster_state := monster.save_snapshot()
+	var position := world.actor.global_position
+	check(wood.remaining == 6 and not ore.can_harvest(), "V4 backup also restores depleted resources")
+	for invalid: Variant in [null, [], {}, {"unknown": "6", ore.save_id: "0"},
+			{wood.save_id: "-1", ore.save_id: "0"}, {wood.save_id: "11", ore.save_id: "0"},
+			{wood.save_id: 6, ore.save_id: "0"}, {wood.save_id: "6"}]:
+		var rejected := saved.duplicate(true)
+		rejected["resources"] = invalid
+		rejected["character"]["level"] = "99"
+		rejected["world"]["seed"] = "7"
+		rejected["monsters"][monster.save_id]["facing"] = [1, 0]
+		rejected["inventory"] = {"test_wood": "1"}
+		write_raw(JSON.stringify(rejected))
+		check(not world.load_game(), "Reject invalid resource data: %s" % str(invalid))
+	check(world.character_state.save_snapshot() == state and world.inventory.save_snapshot() == inventory and
+		monster.save_snapshot() == monster_state and world.actor.global_position == position and
+		regions.world_seed == WORLD_SEED and wood.remaining == 6 and ore.remaining == 0,
+		"Invalid resources leave every live subsystem unchanged")
+
+	var v3 := saved.duplicate(true)
+	v3["version"] = Slot.INVENTORY_VERSION
+	v3.erase("resources")
+	var content := JSON.stringify(v3)
+	write_raw(content)
+	check(world.load_game() and world.inventory.save_snapshot() == inventory and resources_at_defaults(world), "Version 3 retains inventory and initializes resources")
+	check(FileAccess.get_file_as_string(Slot.TEST_PATH) == content, "Loading v3 does not rewrite it")
+	write_raw(JSON.stringify(saved))
+	check(world.load_game() and wood.remaining == 6 and ore.remaining == 0, "Reload v4 restores the saved resource amounts")
+
+
+func resources_at_defaults(world: World) -> bool:
+	for site: Site in world.get_node("GatheringSites").get_children():
+		if site.remaining != site.max_quantity:
+			return false
+	return true
 
 
 func write_raw(content: String) -> void:

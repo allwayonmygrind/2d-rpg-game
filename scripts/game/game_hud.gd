@@ -14,6 +14,9 @@ const Inventory = preload("res://scripts/inventory/inventory.gd")
 const InventoryPanel = preload("res://scripts/inventory/inventory_panel.gd")
 const Item = preload("res://data/items/item_definition.gd")
 const PickupMessages = preload("res://scripts/game/pickup_messages.gd")
+const GatheringSettings = preload("res://scripts/gathering/gathering_settings.gd")
+
+signal gathering_mode_requested
 
 var _state: CharacterState
 var _skill: SkillDefinition
@@ -30,6 +33,7 @@ var _enemy: Fighter
 @onready var _save_status: Label = $SaveStatus
 @onready var _inventory_panel: InventoryPanel = $InventoryPanel
 @onready var _pickup_messages: PickupMessages = $PickupMessages
+@onready var _gathering_mode: Button = $InventoryPanel/Content/GatheringMode
 
 
 func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor: CharacterBody3D,
@@ -42,6 +46,7 @@ func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor
 	_skill_panel.bind_skills(_state.skills)
 	_character_panel.bind_character(_state)
 	_inventory_panel.bind_inventory(inventory)
+	_gathering_mode.pressed.connect(func(): gathering_mode_requested.emit())
 	_state.skills.changed.connect(_refresh_skill_status)
 	_player.hit_resolved.connect(_show_hit.bind(actor))
 	_enemy.hit_resolved.connect(_show_hit.bind(monster))
@@ -69,12 +74,18 @@ func is_over_panel(point: Vector2) -> bool:
 		(_inventory_panel.visible and _inventory_panel.get_global_rect().has_point(point))
 
 
-func show_pickup(item: Item) -> void:
-	_pickup_messages.record_pickup(item.item_id, item.display_name)
+func show_pickup(item: Item, quantity: int) -> void:
+	_pickup_messages.record_pickup(item.item_id, item.display_name, quantity)
 
 
 func show_pickup_failure() -> void:
 	_pickup_messages.show_pickup_failure()
+
+
+func show_gathering_mode(mode: GatheringSettings.Mode, saved := true) -> void:
+	_gathering_mode.text = "E 채집: 홀드형" if mode == GatheringSettings.Mode.HOLD else "E 채집: 토글형"
+	if not saved:
+		_gathering_mode.text += " · 저장 실패"
 
 
 func show_region(region: Region) -> void:

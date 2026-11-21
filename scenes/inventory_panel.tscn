@@ -40,3 +40,8 @@ focus_mode = 0
 [node name="Description" type="Label" parent="Content"]
 layout_mode = 2
 autowrap_mode = 3
+
+[node name="GatheringMode" type="Button" parent="Content"]
+layout_mode = 2
+focus_mode = 0
+text = "E 채집: 토글형"

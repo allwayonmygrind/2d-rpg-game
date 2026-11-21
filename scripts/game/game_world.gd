@@ -15,7 +15,9 @@ const GameHud = preload("res://scripts/game/game_hud.gd")
 const WorldRegions = preload("res://scripts/world/world_regions.gd")
 const SaveSlot = preload("res://scripts/save/save_slot.gd")
 const Inventory = preload("res://scripts/inventory/inventory.gd")
-const TestItemPickup = preload("res://scripts/inventory/test_item_pickup.gd")
+const GatheringSite = preload("res://scripts/gathering/gathering_resource.gd")
+const GatheringController = preload("res://scripts/gathering/gathering_controller.gd")
+const GatheringSettings = preload("res://scripts/gathering/gathering_settings.gd")
 const TEST_WOOD = preload("res://data/items/test_wood.tres")
 const TEST_STONE = preload("res://data/items/test_stone.tres")
 
@@ -30,6 +32,8 @@ var character_state: CharacterState
 var inventory := Inventory.new([TEST_WOOD, TEST_STONE])
 var player_fighter := Fighter.new(100, DefenseProfile.new())
 var save_slot := SaveSlot.new()
+var gathering_settings := GatheringSettings.new()
+var gathering: GatheringController
 var _save_skill_definitions := {TRAINING_SLASH.skill_id: TRAINING_SLASH}
 var _save_command := SaveCommand.NONE
 var _combat: PlayerCombat
@@ -41,7 +45,7 @@ var _spawn: Vector3
 @onready var _guard_marker: MeshInstance3D = $GuardMarker
 @onready var _aim_marker: MeshInstance3D = $AimMarker
 @onready var _training_station: TrainingStation = $TrainingStation
-@onready var _item_pickups: Node3D = $ItemPickups
+@onready var _gathering_sites: Node3D = $GatheringSites
 @onready var _player_input: PlayerInput = $PlayerInput
 @onready var _hud: GameHud = $HUD
 @onready var _regions: WorldRegions = $WorldRegions
@@ -61,6 +65,11 @@ func _ready() -> void:
 	_monster.target_fighter = player_fighter
 
 	_hud.bind(character_state, TRAINING_SLASH, camera, actor, player_fighter, _monster, inventory)
+	gathering = GatheringController.new(actor, inventory, gathering_settings)
+	gathering.gathered.connect(_hud.show_pickup)
+	gathering.payout_failed.connect(_hud.show_pickup_failure)
+	_hud.show_gathering_mode(gathering_settings.mode)
+	_hud.gathering_mode_requested.connect(_toggle_gathering_mode)
 	if connect_test_regions:
 		_regions.build($Terrain)
 		_regions.region_changed.connect(_hud.show_region)
@@ -87,12 +96,15 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var direction := _player_input.movement()
+	# 전투가 요청을 소비하기 전에 채집을 끊어야 하는 입력을 확인한다.
+	var gathering_interrupted := _player_input.consume_gathering_interrupt(direction)
 	_combat.advance(delta, direction, _player_input)
 	_move_actor(_combat.horizontal_velocity(direction, MOVE_SPEED), delta)
 	if connect_test_regions:
 		_regions.update_player_position(actor.global_position)
-	_update_interaction(_player_input.interaction_requested)
+	_update_interaction(delta, gathering_interrupted or _combat.blocks_gathering())
 	_player_input.interaction_requested = false
+	_player_input.interaction_released = false
 
 	var facing := _combat.shown_facing()
 	_aim_marker.global_position = actor.global_position + Vector3(facing.x, 0.08, facing.y) * 0.88
@@ -103,32 +115,47 @@ func _physics_process(delta: float) -> void:
 	_player_sprite.modulate = Color("#9be8ff") if player_fighter.evading else Color.WHITE
 
 
-func _update_interaction(requested: bool) -> void:
+func _update_interaction(delta: float, interrupted: bool) -> void:
 	var skills := character_state.skills
 	var can_train := _training_station.can_train(actor, skills)
-	var available_pickup: TestItemPickup
-	for pickup: TestItemPickup in _item_pickups.get_children():
-		if not can_train and available_pickup == null and pickup.can_reach(actor):
-			available_pickup = pickup
-		pickup.prompt.visible = pickup == available_pickup
-	if can_train and requested:
+	var offered: GatheringSite
+	var depleted: GatheringSite
+	if not can_train:
+		for site: GatheringSite in _gathering_sites.get_children():
+			if not site.can_reach(actor):
+				continue
+			if site.can_harvest():
+				offered = site
+				break
+			depleted = site
+	var was_gathering := gathering.target != null
+	gathering.advance(delta, offered, _player_input, interrupted)
+	if can_train and not was_gathering and _player_input.interaction_requested:
 		_training_station.train(skills)
-	elif available_pickup != null and requested:
-		if available_pickup.collect(inventory):
-			_hud.show_pickup(available_pickup.item)
-		else:
-			_hud.show_pickup_failure()
 	_training_station.prompt.visible = can_train and not skills.has_skill(_training_station.skill.skill_id)
+	var shown := gathering.target if gathering.target != null else offered
+	if shown == null:
+		shown = depleted
+	for site: GatheringSite in _gathering_sites.get_children():
+		site.show_prompt(site == shown, site == gathering.target)
+
+
+func _toggle_gathering_mode() -> void:
+	gathering.stop()
+	var next_mode := GatheringSettings.Mode.HOLD if gathering_settings.mode == GatheringSettings.Mode.TOGGLE else GatheringSettings.Mode.TOGGLE
+	var saved := gathering_settings.set_mode(next_mode)
+	_hud.show_gathering_mode(gathering_settings.mode, saved)
 
 
 func _hide_interaction_prompts() -> void:
 	_training_station.prompt.hide()
-	for pickup: TestItemPickup in _item_pickups.get_children():
-		pickup.prompt.hide()
+	for site: GatheringSite in _gathering_sites.get_children():
+		site.prompt.hide()
 
 
 func _on_player_defeated() -> void:
 	_respawn_remaining = RESPAWN_DELAY
+	gathering.stop()
 	_combat.cancel_on_defeat()
 	_player_input.clear_requests()
 	actor.velocity = Vector3.ZERO
@@ -181,7 +208,7 @@ func save_game() -> bool:
 	if not verified.restore_snapshot(character, _save_skill_definitions):
 		_hud.show_save_status("저장 실패 · 캐릭터 데이터를 저장할 수 없습니다")
 		return false
-	if not save_slot.save_snapshot(character, world, monsters, inventory.save_snapshot()):
+	if not save_slot.save_snapshot(character, world, monsters, inventory.save_snapshot(), _resource_snapshot()):
 		_hud.show_save_status("저장 실패 · " + save_slot.error_message)
 		return false
 	_hud.show_save_status("저장 완료")
@@ -208,10 +235,14 @@ func load_game() -> bool:
 			_hud.show_save_status("불러오기 실패 · 몬스터 저장 데이터가 손상됐습니다")
 			return false
 
-	var inventory_data: Variant = snapshot["inventory"] if snapshot["version"] == SaveSlot.VERSION else {}
+	var inventory_data: Variant = snapshot["inventory"] if snapshot["version"] >= SaveSlot.INVENTORY_VERSION else {}
 	var quantities: Variant = inventory.validate_snapshot(inventory_data)
 	if quantities == null:
 		_hud.show_save_status("불러오기 실패 · 인벤토리 저장 데이터가 손상됐습니다")
+		return false
+	var resources: Dictionary = snapshot["resources"] if snapshot["version"] == SaveSlot.VERSION else _resource_snapshot(true)
+	if not _valid_resource_snapshot(resources):
+		_hud.show_save_status("불러오기 실패 · 채집 자원 저장 데이터가 손상됐습니다")
 		return false
 
 	# 캐릭터도 내부 검증을 마친 뒤에만 적용한다. UI에는 전체 복원이 끝난 뒤 알린다.
@@ -222,6 +253,9 @@ func load_game() -> bool:
 	if has_monsters:
 		_monster.restore_snapshot(monster)
 	var inventory_changed := inventory.apply_validated_snapshot(quantities, false)
+	gathering.stop()
+	for site: GatheringSite in _gathering_sites.get_children():
+		site.restore_remaining(int(resources[site.save_id]))
 	_combat.cancel_on_defeat()
 	_player_input.clear_requests()
 	_respawn_remaining = 0.0
@@ -234,6 +268,22 @@ func load_game() -> bool:
 	if inventory_changed:
 		inventory.changed.emit()
 	_hud.show_save_status("불러오기 완료")
+	return true
+
+
+func _resource_snapshot(use_defaults := false) -> Dictionary:
+	var resources := {}
+	for site: GatheringSite in _gathering_sites.get_children():
+		resources[site.save_id] = str(site.max_quantity if use_defaults else site.remaining)
+	return resources
+
+
+func _valid_resource_snapshot(resources: Dictionary) -> bool:
+	if resources.size() != _gathering_sites.get_child_count():
+		return false
+	for site: GatheringSite in _gathering_sites.get_children():
+		if site.save_id.is_empty() or not site.is_valid_saved_quantity(resources.get(site.save_id)):
+			return false
 	return true
 
 

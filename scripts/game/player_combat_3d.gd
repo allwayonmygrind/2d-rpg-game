@@ -68,6 +68,10 @@ func shown_facing() -> Vector2:
 	return _swing_facing if _attack_elapsed >= 0.0 else _fighter.facing
 
 
+func blocks_gathering() -> bool:
+	return _attack_elapsed >= 0.0 or _fighter.evading or _fighter.guarding
+
+
 func update_motion() -> void:
 	_motion.show_pose(_attack_elapsed, _swing_facing)
 

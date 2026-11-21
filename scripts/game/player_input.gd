@@ -6,6 +6,11 @@ const Skills = preload("res://scripts/skills/character_skills.gd")
 
 const TRAINING_SLASH_ACTION := &"training_slash"
 const TRAINING_SLASH_REPEATS_WHILE_HELD := true
+const INTERACTION_ACTION := &"train_skill"
+const GATHERING_INTERRUPTS := [
+	&"move_left", &"move_right", &"move_up", &"move_down",
+	&"combat_dodge", &"combat_guard", TRAINING_SLASH_ACTION,
+]
 
 var mouse_position := Vector2.ZERO
 var click_position := Vector2.ZERO
@@ -14,6 +19,9 @@ var skill_pending := false
 var skill_held := false
 var dodge_requested := false
 var interaction_requested := false
+var interaction_held := false
+var interaction_released := false
+var _gathering_interrupt := false
 
 var _attack_pressed_on_panel := false
 var _fighter: Fighter
@@ -28,7 +36,7 @@ func configure(fighter: Fighter, skills: Skills, skill_id: StringName, is_over_p
 	_skill_id = skill_id
 	_is_over_panel = is_over_panel
 	mouse_position = get_viewport().get_mouse_position()
-	get_window().focus_exited.connect(clear_skill_request)
+	get_window().focus_exited.connect(_on_focus_exited)
 
 
 func movement() -> Vector2:
@@ -52,7 +60,21 @@ func clear_requests() -> void:
 	attack_pending = false
 	dodge_requested = false
 	interaction_requested = false
+	interaction_held = false
+	interaction_released = false
+	_gathering_interrupt = false
 	clear_skill_request()
+
+
+func consume_gathering_interrupt(direction: Vector2) -> bool:
+	var interrupted := _gathering_interrupt or direction != Vector2.ZERO or guard_held() or attack_held() or skill_held
+	_gathering_interrupt = false
+	return interrupted
+
+
+func _on_focus_exited() -> void:
+	clear_requests()
+	_gathering_interrupt = true
 
 
 func _input(event: InputEvent) -> void:
@@ -63,6 +85,15 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.is_action(&"basic_attack"):
 		# GUI가 클릭을 소비해도 누름의 시작 위치와 해제를 추적한다.
 		_attack_pressed_on_panel = event.pressed and _is_over_panel.call(event.position)
+		if event.pressed and not _attack_pressed_on_panel:
+			_gathering_interrupt = true
+	if event.is_action_released(INTERACTION_ACTION):
+		interaction_held = false
+		interaction_released = true
+	for action in GATHERING_INTERRUPTS:
+		if event.is_action_pressed(action):
+			_gathering_interrupt = true
+			break
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -74,8 +105,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _skills.has_skill(_skill_id) and not _fighter.evading and not dodge_requested and not guard_held():
 			skill_pending = true
 			skill_held = TRAINING_SLASH_REPEATS_WHILE_HELD
-	elif event.is_action_pressed(&"train_skill"):
+	elif event.is_action_pressed(INTERACTION_ACTION):
 		interaction_requested = true
+		interaction_held = true
 	elif event is InputEventMouseButton and event.is_action_pressed(&"basic_attack") and not _attack_pressed_on_panel:
 		click_position = event.position
 		attack_pending = true

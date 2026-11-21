@@ -11,10 +11,10 @@ class MessageRow extends Label:
 var _rows: Dictionary[StringName, MessageRow] = {}
 
 
-func record_pickup(item_id: StringName, display_name: String) -> void:
+func record_pickup(item_id: StringName, display_name: String, quantity: int) -> void:
 	var row := _get_row(item_id)
 	var now := Time.get_ticks_msec()
-	row.count = row.count + 1 if now < row.expires_at_ms else 1
+	row.count = row.count + quantity if now < row.expires_at_ms else quantity
 	row.expires_at_ms = now + STACK_WINDOW_MS
 	row.text = "%s +%d" % [display_name, row.count]
 	_restart_fade(item_id, row)

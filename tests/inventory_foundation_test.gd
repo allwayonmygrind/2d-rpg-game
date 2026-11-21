@@ -3,7 +3,8 @@ extends SceneTree
 const Scene = preload("res://scenes/game/game_world.tscn")
 const World = preload("res://scripts/game/game_world.gd")
 const Inventory = preload("res://scripts/inventory/inventory.gd")
-const Pickup = preload("res://scripts/inventory/test_item_pickup.gd")
+const Site = preload("res://scripts/gathering/gathering_resource.gd")
+const Settings = preload("res://scripts/gathering/gathering_settings.gd")
 const WOOD := &"test_wood"
 const STONE := &"test_stone"
 
@@ -42,10 +43,14 @@ func test_model() -> void:
 func test_world() -> void:
 	root.size = Vector2i(1152, 648)
 	var world := Scene.instantiate() as World
+	world.gathering_settings.mode = Settings.Mode.HOLD
 	root.add_child(world)
 	world.get_node("Monster").set_physics_process(false)
-	var wood := world.get_node("ItemPickups/Wood") as Pickup
-	var stone := world.get_node("ItemPickups/Stone") as Pickup
+	var wood := world.get_node("GatheringSites/Wood") as Site
+	var stone := world.get_node("GatheringSites/Stone") as Site
+	for site in [wood, stone]:
+		site.units_per_action = 1
+		site.action_interval = 0.05
 	var station := world.get_node("TrainingStation") as Node3D
 	var panel := world.get_node("HUD/InventoryPanel") as Control
 	var list := panel.get_node("Content/Items") as ItemList
@@ -85,8 +90,7 @@ func test_world() -> void:
 	check(wood.prompt.visible, "Nearby wood station shows its prompt")
 	var wood_message: Label
 	for count in range(1, 6):
-		tap(KEY_E)
-		await ticks(3)
+		await gather_once()
 		var row := messages.get_node_or_null("test_wood") as Label
 		if count == 1:
 			wood_message = row
@@ -95,8 +99,7 @@ func test_world() -> void:
 	check(world.inventory.get_quantity(WOOD) == 5 and skills.get_learning_progress(World.TRAINING_SLASH.skill_id) == 1, "Repeatable wood pickup never advances training")
 	world.actor.global_position = stone.global_position + Vector3.BACK * 0.5
 	await ticks(3)
-	tap(KEY_E)
-	await ticks(3)
+	await gather_once()
 	var stone_message := messages.get_node_or_null("test_stone") as Label
 	check(stone_message != null and stone_message.text == "돌 +1" and wood_message.text == "나무 +5", "Wood and stone have independent rows")
 	for other: Control in [skill_panel, character_panel, panel, save_status, world.get_node("HUD/RegionStatus")]:
@@ -106,8 +109,7 @@ func test_world() -> void:
 	check(list.get_item_text(0) == "돌 × 1" and list.get_item_text(1) == "나무 × 5", "Rows show actual quantities")
 	world.actor.global_position = wood.global_position + Vector3.BACK * 0.5
 	await ticks(3)
-	tap(KEY_E)
-	await ticks(3)
+	await gather_once()
 	check(wood_message.text == "나무 +6" and stone_message.text == "돌 +1", "Switching item types does not break the wood streak")
 
 	for frame in range(120):
@@ -116,8 +118,7 @@ func test_world() -> void:
 		await physics_frame
 	check(is_instance_valid(wood_message) and wood_message.visible and wood_message.modulate.a > 0.0 and wood_message.modulate.a < 1.0,
 		"Idle message fades through an intermediate opacity")
-	tap(KEY_E)
-	await ticks(3)
+	await gather_once()
 	var new_wood_message := messages.get_node_or_null("test_wood") as Label
 	check(new_wood_message != null and new_wood_message.text == "나무 +1" and new_wood_message.modulate.a == 1.0,
 		"Pickup after the 1.5 second window starts at +1 even during a fade")
@@ -151,10 +152,21 @@ func test_world() -> void:
 
 func tap(code: Key) -> void:
 	for pressed in [true, false]:
-		var event := InputEventKey.new()
-		event.physical_keycode = code
-		event.pressed = pressed
-		root.push_input(event, true)
+		key(code, pressed)
+
+
+func gather_once() -> void:
+	key(KEY_E, true)
+	await ticks(5)
+	key(KEY_E, false)
+	await ticks(2)
+
+
+func key(code: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.pressed = pressed
+	root.push_input(event, true)
 
 
 func pointer(point: Vector2, pressed: bool) -> void:

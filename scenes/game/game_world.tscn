@@ -15,7 +15,7 @@
 [ext_resource type="Script" path="res://scripts/game/game_hud.gd" id="12_hud"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_regions.tscn" id="13_regions"]
 [ext_resource type="PackedScene" path="res://scenes/inventory_panel.tscn" id="14_inventory"]
-[ext_resource type="PackedScene" path="res://scenes/world/test_item_pickup.tscn" id="15_pickup"]
+[ext_resource type="PackedScene" path="res://scenes/world/gathering_resource.tscn" id="15_pickup"]
 [ext_resource type="Resource" path="res://data/items/test_wood.tres" id="16_wood"]
 [ext_resource type="Resource" path="res://data/items/test_stone.tres" id="17_stone"]
 [ext_resource type="Script" path="res://scripts/game/pickup_messages.gd" id="18_pickup_messages"]
@@ -93,17 +93,23 @@ script = ExtResource("11_input")
 
 [node name="WorldRegions" parent="." index="13" instance=ExtResource("13_regions")]
 
-[node name="ItemPickups" type="Node3D" parent="." index="14"]
+[node name="GatheringSites" type="Node3D" parent="." index="14"]
 
-[node name="Wood" parent="ItemPickups" instance=ExtResource("15_pickup")]
+[node name="Wood" parent="GatheringSites" instance=ExtResource("15_pickup")]
 position = Vector3(-2, 0, 5.8)
+save_id = "fixed_wood_01"
 item = ExtResource("16_wood")
 marker_color = Color(0.67, 0.38, 0.19, 1)
 
-[node name="Stone" parent="ItemPickups" instance=ExtResource("15_pickup")]
+[node name="Stone" parent="GatheringSites" instance=ExtResource("15_pickup")]
 position = Vector3(2.3, 0, 5.75)
+save_id = "fixed_ore_01"
+kind = 1
 item = ExtResource("17_stone")
 marker_color = Color(0.55, 0.63, 0.7, 1)
+max_quantity = 7
+units_per_action = 3
+action_interval = 1.0
 
 [node name="HUD" parent="." index="7"]
 script = ExtResource("12_hud")
