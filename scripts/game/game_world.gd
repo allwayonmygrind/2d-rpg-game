@@ -12,10 +12,13 @@ const TrainingStation = preload("res://scripts/experiments/hybrid_training_stati
 const PlayerInput = preload("res://scripts/game/player_input.gd")
 const PlayerCombat = preload("res://scripts/game/player_combat_3d.gd")
 const GameHud = preload("res://scripts/game/game_hud.gd")
+const WorldRegions = preload("res://scripts/world/world_regions.gd")
 
 const HIT_HEIGHT := Space.HIT_HEIGHT
 const MONSTER_LAYER := 2
 const RESPAWN_DELAY := 1.2
+
+@export var connect_test_regions := true
 
 var character_state: CharacterState
 var player_fighter := Fighter.new(100, DefenseProfile.new())
@@ -30,6 +33,7 @@ var _spawn: Vector3
 @onready var _training_station: TrainingStation = $TrainingStation
 @onready var _player_input: PlayerInput = $PlayerInput
 @onready var _hud: GameHud = $HUD
+@onready var _regions: WorldRegions = $WorldRegions
 
 
 func _ready() -> void:
@@ -46,6 +50,10 @@ func _ready() -> void:
 	_monster.target_fighter = player_fighter
 
 	_hud.bind(character_state, TRAINING_SLASH, camera, actor, player_fighter, _monster)
+	if connect_test_regions:
+		_regions.build($Terrain)
+		_regions.region_changed.connect(_hud.show_region)
+		_regions.update_player_position(actor.global_position)
 	_player_input.configure(player_fighter, character_state.skills, TRAINING_SLASH.skill_id, _hud.is_over_panel)
 	_combat = PlayerCombat.new(actor, camera, _monster, player_fighter,
 		character_state.skills, $Actor/AttackMotion, TRAINING_SLASH)
@@ -63,6 +71,8 @@ func _physics_process(delta: float) -> void:
 	var direction := _player_input.movement()
 	_combat.advance(delta, direction, _player_input)
 	_move_actor(_combat.horizontal_velocity(direction, MOVE_SPEED), delta)
+	if connect_test_regions:
+		_regions.update_player_position(actor.global_position)
 	_training_station.update_interaction(actor, character_state.skills, _player_input.training_requested)
 	_player_input.training_requested = false
 
@@ -93,4 +103,6 @@ func _respawn() -> void:
 	_player_sprite.modulate = Color.WHITE
 	_aim_marker.show()
 	_follow_actor()
+	if connect_test_regions:
+		_regions.update_player_position(actor.global_position)
 	_hud.refresh_health()

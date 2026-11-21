@@ -1,0 +1,292 @@
+[gd_scene load_steps=33 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/fixed_test_terrain.gd" id="1_terrain"]
+
+[sub_resource type="StandardMaterial3D" id="Material_floor"]
+albedo_color = Color(0.26, 0.34, 0.36, 1)
+roughness = 0.87
+
+[sub_resource type="StandardMaterial3D" id="Material_tile"]
+albedo_color = Color(0.33, 0.43, 0.44, 1)
+roughness = 0.87
+
+[sub_resource type="StandardMaterial3D" id="Material_tile_dark"]
+albedo_color = Color(0.29, 0.38, 0.39, 1)
+roughness = 0.87
+
+[sub_resource type="StandardMaterial3D" id="Material_trim"]
+albedo_color = Color(0.38, 0.5, 0.49, 1)
+roughness = 0.87
+
+[sub_resource type="StandardMaterial3D" id="Material_wall"]
+albedo_color = Color(0.32, 0.28, 0.39, 1)
+roughness = 0.87
+
+[sub_resource type="StandardMaterial3D" id="Material_cap"]
+albedo_color = Color(0.51, 0.46, 0.63, 1)
+roughness = 0.87
+
+[sub_resource type="StandardMaterial3D" id="Material_gold"]
+albedo_color = Color(0.96, 0.65, 0.28, 1)
+roughness = 0.87
+emission_enabled = true
+emission = Color(1, 0.50, 0.16, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_post"]
+albedo_color = Color(0.19, 0.25, 0.29, 1)
+roughness = 0.87
+
+[sub_resource type="BoxMesh" id="BoxMesh_0"]
+material = SubResource("Material_floor")
+size = Vector3(19, 0.64, 15)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0"]
+size = Vector3(19, 0.64, 15)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1"]
+material = SubResource("Material_tile_dark")
+size = Vector3(1.94, 0.012, 1.94)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2"]
+material = SubResource("Material_tile")
+size = Vector3(1.94, 0.012, 1.94)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3"]
+material = SubResource("Material_post")
+size = Vector3(19, 1, 0.38)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
+size = Vector3(19, 1, 0.38)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4"]
+material = SubResource("Material_trim")
+size = Vector3(19.06, 0.1, 0.44)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5"]
+material = SubResource("Material_post")
+size = Vector3(0.38, 1, 14.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2"]
+size = Vector3(0.38, 1, 14.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6"]
+material = SubResource("Material_trim")
+size = Vector3(0.44, 0.1, 14.360000000000001)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7"]
+material = SubResource("Material_wall")
+size = Vector3(5, 2.8, 0.9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3"]
+size = Vector3(5, 2.8, 0.9)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8"]
+material = SubResource("Material_cap")
+size = Vector3(5.25, 0.19, 1.04)
+
+[sub_resource type="BoxMesh" id="BoxMesh_9"]
+material = SubResource("Material_post")
+size = Vector3(5.02, 0.24, 0.92)
+
+[sub_resource type="BoxMesh" id="BoxMesh_10"]
+material = SubResource("Material_wall")
+size = Vector3(0.95, 2.5, 0.95)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4"]
+size = Vector3(0.95, 2.5, 0.95)
+
+[sub_resource type="BoxMesh" id="BoxMesh_11"]
+material = SubResource("Material_post")
+size = Vector3(1.13, 0.24, 1.13)
+
+[sub_resource type="BoxMesh" id="BoxMesh_12"]
+material = SubResource("Material_cap")
+size = Vector3(1.13, 0.23, 1.13)
+
+[sub_resource type="BoxMesh" id="BoxMesh_13"]
+material = SubResource("Material_post")
+size = Vector3(0.48, 0.28, 0.48)
+
+[sub_resource type="BoxMesh" id="BoxMesh_14"]
+material = SubResource("Material_post")
+size = Vector3(0.24, 0.9, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_15"]
+material = SubResource("Material_gold")
+size = Vector3(0.29, 0.28, 0.29)
+
+[sub_resource type="MultiMesh" id="MultiMesh_tile"]
+transform_format = 1
+mesh = SubResource("BoxMesh_2")
+instance_count = 31
+buffer = PackedFloat32Array(1, 0, 0, -6, 0, 1, 0, 0.006, 0, 0, 1, -6, 1, 0, 0, -2, 0, 1, 0, 0.006, 0, 0, 1, -6, 1, 0, 0, 2, 0, 1, 0, 0.006, 0, 0, 1, -6, 1, 0, 0, 6, 0, 1, 0, 0.006, 0, 0, 1, -6, 1, 0, 0, -8, 0, 1, 0, 0.006, 0, 0, 1, -4, 1, 0, 0, -4, 0, 1, 0, 0.006, 0, 0, 1, -4, 1, 0, 0, 0, 0, 1, 0, 0.006, 0, 0, 1, -4, 1, 0, 0, 4, 0, 1, 0, 0.006, 0, 0, 1, -4, 1, 0, 0, 8, 0, 1, 0, 0.006, 0, 0, 1, -4, 1, 0, 0, -6, 0, 1, 0, 0.006, 0, 0, 1, -2, 1, 0, 0, -2, 0, 1, 0, 0.006, 0, 0, 1, -2, 1, 0, 0, 2, 0, 1, 0, 0.006, 0, 0, 1, -2, 1, 0, 0, 6, 0, 1, 0, 0.006, 0, 0, 1, -2, 1, 0, 0, -8, 0, 1, 0, 0.006, 0, 0, 1, 0, 1, 0, 0, -4, 0, 1, 0, 0.006, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0.006, 0, 0, 1, 0, 1, 0, 0, 4, 0, 1, 0, 0.006, 0, 0, 1, 0, 1, 0, 0, 8, 0, 1, 0, 0.006, 0, 0, 1, 0, 1, 0, 0, -6, 0, 1, 0, 0.006, 0, 0, 1, 2, 1, 0, 0, -2, 0, 1, 0, 0.006, 0, 0, 1, 2, 1, 0, 0, 2, 0, 1, 0, 0.006, 0, 0, 1, 2, 1, 0, 0, 6, 0, 1, 0, 0.006, 0, 0, 1, 2, 1, 0, 0, -8, 0, 1, 0, 0.006, 0, 0, 1, 4, 1, 0, 0, -4, 0, 1, 0, 0.006, 0, 0, 1, 4, 1, 0, 0, 0, 0, 1, 0, 0.006, 0, 0, 1, 4, 1, 0, 0, 4, 0, 1, 0, 0.006, 0, 0, 1, 4, 1, 0, 0, 8, 0, 1, 0, 0.006, 0, 0, 1, 4, 1, 0, 0, -6, 0, 1, 0, 0.006, 0, 0, 1, 6, 1, 0, 0, -2, 0, 1, 0, 0.006, 0, 0, 1, 6, 1, 0, 0, 2, 0, 1, 0, 0.006, 0, 0, 1, 6, 1, 0, 0, 6, 0, 1, 0, 0.006, 0, 0, 1, 6)
+
+[sub_resource type="MultiMesh" id="MultiMesh_tile_dark"]
+transform_format = 1
+mesh = SubResource("BoxMesh_1")
+instance_count = 32
+buffer = PackedFloat32Array(1, 0, 0, -8, 0, 1, 0, 0.006, 0, 0, 1, -6, 1, 0, 0, -4, 0, 1, 0, 0.006, 0, 0, 1, -6, 1, 0, 0, 0, 0, 1, 0, 0.006, 0, 0, 1, -6, 1, 0, 0, 4, 0, 1, 0, 0.006, 0, 0, 1, -6, 1, 0, 0, 8, 0, 1, 0, 0.006, 0, 0, 1, -6, 1, 0, 0, -6, 0, 1, 0, 0.006, 0, 0, 1, -4, 1, 0, 0, -2, 0, 1, 0, 0.006, 0, 0, 1, -4, 1, 0, 0, 2, 0, 1, 0, 0.006, 0, 0, 1, -4, 1, 0, 0, 6, 0, 1, 0, 0.006, 0, 0, 1, -4, 1, 0, 0, -8, 0, 1, 0, 0.006, 0, 0, 1, -2, 1, 0, 0, -4, 0, 1, 0, 0.006, 0, 0, 1, -2, 1, 0, 0, 0, 0, 1, 0, 0.006, 0, 0, 1, -2, 1, 0, 0, 4, 0, 1, 0, 0.006, 0, 0, 1, -2, 1, 0, 0, 8, 0, 1, 0, 0.006, 0, 0, 1, -2, 1, 0, 0, -6, 0, 1, 0, 0.006, 0, 0, 1, 0, 1, 0, 0, -2, 0, 1, 0, 0.006, 0, 0, 1, 0, 1, 0, 0, 2, 0, 1, 0, 0.006, 0, 0, 1, 0, 1, 0, 0, 6, 0, 1, 0, 0.006, 0, 0, 1, 0, 1, 0, 0, -8, 0, 1, 0, 0.006, 0, 0, 1, 2, 1, 0, 0, -4, 0, 1, 0, 0.006, 0, 0, 1, 2, 1, 0, 0, 0, 0, 1, 0, 0.006, 0, 0, 1, 2, 1, 0, 0, 4, 0, 1, 0, 0.006, 0, 0, 1, 2, 1, 0, 0, 8, 0, 1, 0, 0.006, 0, 0, 1, 2, 1, 0, 0, -6, 0, 1, 0, 0.006, 0, 0, 1, 4, 1, 0, 0, -2, 0, 1, 0, 0.006, 0, 0, 1, 4, 1, 0, 0, 2, 0, 1, 0, 0.006, 0, 0, 1, 4, 1, 0, 0, 6, 0, 1, 0, 0.006, 0, 0, 1, 4, 1, 0, 0, -8, 0, 1, 0, 0.006, 0, 0, 1, 6, 1, 0, 0, -4, 0, 1, 0, 0.006, 0, 0, 1, 6, 1, 0, 0, 0, 0, 1, 0, 0.006, 0, 0, 1, 6, 1, 0, 0, 4, 0, 1, 0, 0.006, 0, 0, 1, 6, 1, 0, 0, 8, 0, 1, 0, 0.006, 0, 0, 1, 6)
+
+[node name="Terrain" type="Node3D"]
+script = ExtResource("1_terrain")
+
+[node name="Floor" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.32, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("BoxMesh_0")
+
+[node name="Collision" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("BoxShape3D_0")
+
+[node name="North" type="StaticBody3D" parent="."]
+position = Vector3(0, 0.5, -7.3)
+
+[node name="Mesh" type="MeshInstance3D" parent="North"]
+mesh = SubResource("BoxMesh_3")
+
+[node name="Collision" type="CollisionShape3D" parent="North"]
+shape = SubResource("BoxShape3D_1")
+
+[node name="NorthTrim" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.02, -7.3)
+mesh = SubResource("BoxMesh_4")
+
+[node name="South" type="StaticBody3D" parent="."]
+position = Vector3(0, 0.5, 7.3)
+
+[node name="Mesh" type="MeshInstance3D" parent="South"]
+mesh = SubResource("BoxMesh_3")
+
+[node name="Collision" type="CollisionShape3D" parent="South"]
+shape = SubResource("BoxShape3D_1")
+
+[node name="SouthTrim" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.02, 7.3)
+mesh = SubResource("BoxMesh_4")
+
+[node name="West" type="StaticBody3D" parent="."]
+position = Vector3(-9.3, 0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="West"]
+mesh = SubResource("BoxMesh_5")
+
+[node name="Collision" type="CollisionShape3D" parent="West"]
+shape = SubResource("BoxShape3D_2")
+
+[node name="WestTrim" type="MeshInstance3D" parent="."]
+position = Vector3(-9.3, 1.02, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="East" type="StaticBody3D" parent="."]
+position = Vector3(9.3, 0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="East"]
+mesh = SubResource("BoxMesh_5")
+
+[node name="Collision" type="CollisionShape3D" parent="East"]
+shape = SubResource("BoxShape3D_2")
+
+[node name="EastTrim" type="MeshInstance3D" parent="."]
+position = Vector3(9.3, 1.02, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="OcclusionWall" type="StaticBody3D" parent="."]
+position = Vector3(0, 1.4, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="OcclusionWall"]
+mesh = SubResource("BoxMesh_7")
+
+[node name="Collision" type="CollisionShape3D" parent="OcclusionWall"]
+shape = SubResource("BoxShape3D_3")
+
+[node name="WallCap" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.8, 0)
+mesh = SubResource("BoxMesh_8")
+
+[node name="WallBase" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.12, 0)
+mesh = SubResource("BoxMesh_9")
+
+[node name="WestPillar" type="StaticBody3D" parent="."]
+position = Vector3(-4.7, 1.25, -2.7)
+
+[node name="Mesh" type="MeshInstance3D" parent="WestPillar"]
+mesh = SubResource("BoxMesh_10")
+
+[node name="Collision" type="CollisionShape3D" parent="WestPillar"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="WestPillarBase" type="MeshInstance3D" parent="."]
+position = Vector3(-4.7, 0.12, -2.7)
+mesh = SubResource("BoxMesh_11")
+
+[node name="WestPillarCap" type="MeshInstance3D" parent="."]
+position = Vector3(-4.7, 2.52, -2.7)
+mesh = SubResource("BoxMesh_12")
+
+[node name="EastPillar" type="StaticBody3D" parent="."]
+position = Vector3(4.7, 1.25, 2.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="EastPillar"]
+mesh = SubResource("BoxMesh_10")
+
+[node name="Collision" type="CollisionShape3D" parent="EastPillar"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="EastPillarBase" type="MeshInstance3D" parent="."]
+position = Vector3(4.7, 0.12, 2.4)
+mesh = SubResource("BoxMesh_11")
+
+[node name="EastPillarCap" type="MeshInstance3D" parent="."]
+position = Vector3(4.7, 2.52, 2.4)
+mesh = SubResource("BoxMesh_12")
+
+[node name="NorthPillar" type="StaticBody3D" parent="."]
+position = Vector3(4.7, 1.25, -4.9)
+
+[node name="Mesh" type="MeshInstance3D" parent="NorthPillar"]
+mesh = SubResource("BoxMesh_10")
+
+[node name="Collision" type="CollisionShape3D" parent="NorthPillar"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="NorthPillarBase" type="MeshInstance3D" parent="."]
+position = Vector3(4.7, 0.12, -4.9)
+mesh = SubResource("BoxMesh_11")
+
+[node name="NorthPillarCap" type="MeshInstance3D" parent="."]
+position = Vector3(4.7, 2.52, -4.9)
+mesh = SubResource("BoxMesh_12")
+
+[node name="WestLampFoot" type="MeshInstance3D" parent="."]
+position = Vector3(-6.3, 0.14, 3.9)
+mesh = SubResource("BoxMesh_13")
+
+[node name="WestLampStand" type="MeshInstance3D" parent="."]
+position = Vector3(-6.3, 0.61, 3.9)
+mesh = SubResource("BoxMesh_14")
+
+[node name="WestLampGlow" type="MeshInstance3D" parent="."]
+position = Vector3(-6.3, 1.15, 3.9)
+mesh = SubResource("BoxMesh_15")
+
+[node name="EastLampFoot" type="MeshInstance3D" parent="."]
+position = Vector3(6.2, 0.14, -2.9)
+mesh = SubResource("BoxMesh_13")
+
+[node name="EastLampStand" type="MeshInstance3D" parent="."]
+position = Vector3(6.2, 0.61, -2.9)
+mesh = SubResource("BoxMesh_14")
+
+[node name="EastLampGlow" type="MeshInstance3D" parent="."]
+position = Vector3(6.2, 1.15, -2.9)
+mesh = SubResource("BoxMesh_15")
+
+[node name="Pavers_tile" type="MultiMeshInstance3D" parent="."]
+multimesh = SubResource("MultiMesh_tile")
+cast_shadow = 0
+
+[node name="Pavers_tile_dark" type="MultiMeshInstance3D" parent="."]
+multimesh = SubResource("MultiMesh_tile_dark")
+cast_shadow = 0

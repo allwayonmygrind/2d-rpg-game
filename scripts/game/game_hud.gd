@@ -9,6 +9,7 @@ const FloatingHitText = preload("res://scripts/combat/floating_hit_text.gd")
 const Fighter = preload("res://scripts/experiments/hybrid_fighter.gd")
 const Monster = preload("res://scripts/experiments/hybrid_monster.gd")
 const Space = preload("res://scripts/experiments/hybrid_combat_space.gd")
+const Region = preload("res://scripts/world/world_region.gd")
 
 var _state: CharacterState
 var _skill: SkillDefinition
@@ -21,6 +22,7 @@ var _enemy: Fighter
 @onready var _feedback: FloatingHitText = $HitText
 @onready var _combat_status: Label = $Controls/CombatStatus
 @onready var _skill_status: Label = $Controls/SkillStatus
+@onready var _region_status: Label = $RegionStatus
 
 
 func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor: CharacterBody3D,
@@ -53,6 +55,16 @@ func _unhandled_input(event: InputEvent) -> void:
 func is_over_panel(point: Vector2) -> bool:
 	return (_skill_panel.visible and _skill_panel.get_global_rect().has_point(point)) or \
 		(_character_panel.visible and _character_panel.get_global_rect().has_point(point))
+
+
+func show_region(region: Region) -> void:
+	_region_status.show()
+	if region == null:
+		_region_status.text = "지역 밖"
+	elif region.kind == Region.Kind.GENERATED:
+		_region_status.text = "%s  ·  시드 %d" % [region.display_name, region.seed]
+	else:
+		_region_status.text = region.display_name
 
 
 func _show_hit(applied: int, outcome: Fighter.Outcome, body: CharacterBody3D) -> void:

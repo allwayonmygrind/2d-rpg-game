@@ -1,0 +1,27 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/world_regions.gd" id="1_regions"]
+[ext_resource type="Script" path="res://scripts/world/world_region.gd" id="2_region"]
+[ext_resource type="Script" path="res://scripts/world/generated_test_terrain.gd" id="3_generated"]
+
+[sub_resource type="Resource" id="Resource_fixed"]
+script = ExtResource("2_region")
+region_id = &"test_fixed"
+display_name = "고정형 테스트 지역"
+bounds = Rect2(-9.5, -7.5, 19, 15)
+
+[sub_resource type="Resource" id="Resource_generated"]
+script = ExtResource("2_region")
+region_id = &"test_generated"
+display_name = "생성형 테스트 지역"
+kind = 1
+bounds = Rect2(9.5, -7.5, 16, 15)
+seed = 240712
+
+[node name="WorldRegions" type="Node3D"]
+script = ExtResource("1_regions")
+fixed_region = SubResource("Resource_fixed")
+generated_region = SubResource("Resource_generated")
+
+[node name="GeneratedTerrain" type="Node3D" parent="."]
+script = ExtResource("3_generated")

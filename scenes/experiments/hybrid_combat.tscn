@@ -5,3 +5,4 @@
 
 [node name="HybridCombat" instance=ExtResource("1_game")]
 script = ExtResource("2_experiment")
+connect_test_regions = false
