@@ -4,9 +4,10 @@ extends MarginContainer
 const Inventory = preload("res://scripts/inventory/inventory.gd")
 const Equipment = preload("res://scripts/equipment/equipment_state.gd")
 const STACK_BELOW_WIDTH := 540.0
-const CARDS_MAX_WIDTH := 840.0
+const CARDS_MAX_WIDTH := 960.0
 const SIDE_PADDING := 12
 const CATEGORIES := {
+	&"": "전체",
 	&"weapon": "무기",
 	&"defense_equipment": "방어장비",
 	&"armor": "방어구",
@@ -15,7 +16,13 @@ const CATEGORIES := {
 
 var _inventory: Inventory
 var _equipment: Equipment
-var _category_id := &"weapon"
+var _category_id := &""
+var _inspected_slot := &""
+var _menu_item := {}
+var _drag_item := {}
+var _slot_styles: Dictionary[PanelContainer, StyleBox] = {}
+var _drop_outline := StyleBoxFlat.new()
+var _reject_outline := StyleBoxFlat.new()
 
 @onready var _cards: BoxContainer = %Cards
 @onready var _categories: HFlowContainer = %Categories
@@ -28,14 +35,25 @@ var _category_id := &"weapon"
 @onready var _detail_type: Label = %DetailType
 @onready var _description: Label = %Description
 @onready var _equip: Button = %Equip
-@onready var _slots: VBoxContainer = %Slots
+@onready var _slots: Control = %Slots
+@onready var _pages: Control = %Pages
+@onready var _accessory_info: PanelContainer = %AccessoryInfo
+@onready var _mounted_count: Label = %MountedCount
+@onready var _mounted_names: Dictionary[StringName, Label] = {
+	&"weapon": %WeaponSummary,
+	&"defense_equipment": %DefenseSummary,
+}
+@onready var _search: LineEdit = %Search
+@onready var _context: PanelContainer = %Context
+@onready var _transfer: Button = %Transfer
 
 
 func _ready() -> void:
 	var group := ButtonGroup.new()
 	for id in CATEGORIES:
 		var button := Button.new()
-		button.name = id
+		button.name = &"All" if id.is_empty() else id
+		button.set_meta(&"category_id", id)
 		button.text = CATEGORIES[id]
 		button.toggle_mode = true
 		button.button_group = group
@@ -44,9 +62,19 @@ func _ready() -> void:
 		button.pressed.connect(_change_category.bind(id))
 		_categories.add_child(button)
 	_items.item_selected.connect(_show_details)
+	_items.item_activated.connect(_equip_item_at)
+	_items.gui_input.connect(_on_list_input)
+	_items.set_drag_forwarding(_drag_owned, _can_return_to_list, _drop_on_list)
+	_empty.set_drag_forwarding(Callable(), _can_return_to_list, _drop_on_list)
+	_search.text_changed.connect(_refresh.unbind(1))
 	_equip.pressed.connect(_equip_selected)
-	for row in _slots.get_children():
-		row.get_node("Row/Unequip").pressed.connect(_unequip.bind(row.get_meta(&"slot_id")))
+	_transfer.pressed.connect(_transfer_context_item)
+	(%Inspect as Button).pressed.connect(_inspect_context_item)
+	(%Dismiss as Button).pressed.connect(close_context_menu)
+	(%GearPage as Button).pressed.connect(_show_accessory_page.bind(false))
+	(%AccessoryPage as Button).pressed.connect(_show_accessory_page.bind(true))
+	visibility_changed.connect(close_context_menu)
+	_prepare_slots()
 	var page := get_parent() as ScrollContainer
 	if page != null:
 		page.resized.connect(_layout_cards)
@@ -72,22 +100,35 @@ func _layout_cards() -> void:
 	var page := get_parent() as ScrollContainer
 	var width := page.size.x if page != null else size.x
 	var margin := maxi(SIDE_PADDING, floori((width - CARDS_MAX_WIDTH) * 0.5))
-	add_theme_constant_override(&"margin_left", margin)
-	add_theme_constant_override(&"margin_right", margin)
+	if get_theme_constant(&"margin_left") != margin:
+		add_theme_constant_override(&"margin_left", margin)
+		add_theme_constant_override(&"margin_right", margin)
 	_cards.vertical = width < STACK_BELOW_WIDTH
+	var diagram_height := 236.0 if width < 760.0 else 324.0
+	if _pages.custom_minimum_size.y != diagram_height:
+		_pages.custom_minimum_size.y = diagram_height
+	if _context.visible:
+		_clamp_context(_context.position)
+
+
+func _show_accessory_page(show_accessories: bool) -> void:
+	_slots.visible = not show_accessories
+	_accessory_info.visible = show_accessories
 
 
 func _change_category(id: StringName) -> void:
 	if id == _category_id:
 		return
 	_category_id = id
+	_inspected_slot = &""
 	for button: Button in _categories.get_children():
-		button.flat = button.name != id
+		button.flat = button.get_meta(&"category_id") != id
 	_items.deselect_all()
 	_refresh()
 
 
 func _refresh() -> void:
+	close_context_menu()
 	var selected_id := &""
 	var selected := _items.get_selected_items()
 	if not selected.is_empty():
@@ -96,12 +137,17 @@ func _refresh() -> void:
 
 	var total := 0
 	var overflowed := false
+	var query := _search.text.strip_edges()
 	if _inventory != null:
 		var ids := _inventory.get_item_ids()
 		ids.sort()
 		for id in ids:
 			var item := _inventory.get_definition(id)
-			if item == null or item.category != _category_id:
+			if item == null or item.category.is_empty() or not CATEGORIES.has(item.category):
+				continue
+			if not _category_id.is_empty() and item.category != _category_id:
+				continue
+			if not query.is_empty() and item.display_name.findn(query) < 0:
 				continue
 			var quantity := _inventory.get_quantity(id)
 			var index := _items.add_item("%s × %d" % [item.display_name, quantity])
@@ -118,53 +164,263 @@ func _refresh() -> void:
 	_items.visible = _items.item_count > 0
 	_empty.visible = not _items.visible
 	selected = _items.get_selected_items()
-	_selection_hint.visible = selected.is_empty()
-	_details.visible = not selected.is_empty()
-	if _details.visible:
+	if not selected.is_empty():
 		_show_details(selected[0])
+	elif _inspected_slot.is_empty():
+		_clear_details()
 	_refresh_slots()
 
 
 func _show_details(index: int) -> void:
-	var item := _inventory.get_definition(_items.get_item_metadata(index))
+	_inspected_slot = &""
+	_show_item_details(_items.get_item_metadata(index), true)
+
+
+func _show_item_details(item_id: StringName, owned: bool) -> void:
+	var item := _inventory.get_definition(item_id)
 	_selection_hint.hide()
 	_details.show()
 	_detail_name.text = item.display_name
 	_detail_type.text = "분류 · %s" % CATEGORIES[item.category]
 	_description.text = item.description if not item.description.is_empty() else "설명 정보 없음"
-	_refresh_equip_button(item.item_id)
-
-
-func _refresh_equip_button(item_id: StringName) -> void:
-	_equip.visible = Equipment.SLOT_CATEGORIES.has(_category_id)
-	_equip.disabled = _equipment == null or not _equipment.can_equip(_category_id, item_id)
+	_equip.visible = owned and Equipment.SLOT_CATEGORIES.has(item.category)
+	_equip.disabled = _equipment == null or not _equipment.can_equip(item.category, item_id)
 	_equip.tooltip_text = "현재 장비를 먼저 해제하세요." if _equip.disabled else ""
 
 
+func _clear_details() -> void:
+	_details.hide()
+	_selection_hint.show()
+
+
 func _refresh_slots() -> void:
+	close_context_menu()
 	if _equipment == null:
+		_mounted_count.text = "0 / %d" % Equipment.SLOT_CATEGORIES.size()
 		return
 	var selected := _items.get_selected_items()
 	if not selected.is_empty():
-		_refresh_equip_button(_items.get_item_metadata(selected[0]))
-	for row in _slots.get_children():
+		_show_details(selected[0])
+	elif not _inspected_slot.is_empty():
+		var inspected := _equipment.get_item_id(_inspected_slot)
+		if inspected.is_empty():
+			_inspected_slot = &""
+			_clear_details()
+		else:
+			_show_item_details(inspected, false)
+	var mounted := 0
+	for row in _slot_styles:
+		if not row.has_meta(&"slot_id"):
+			continue
 		var slot: StringName = row.get_meta(&"slot_id")
 		var item := _inventory.get_definition(_equipment.get_item_id(slot))
 		var status := row.get_node("Row/Status") as Label
 		var unequip := row.get_node("Row/Unequip") as Button
 		status.text = item.display_name if item != null else "미장착"
-		status.tooltip_text = item.display_name if item != null else ""
+		var summary_label := _mounted_names[slot]
+		summary_label.text = status.text
+		summary_label.tooltip_text = status.text if item != null else ""
+		if item != null:
+			mounted += 1
+		row.tooltip_text = item.display_name if item != null else ""
 		unequip.visible = item != null
 		unequip.disabled = not _equipment.can_unequip(slot)
 		unequip.tooltip_text = "인벤토리 수량 한도에 도달했습니다." if unequip.disabled else ""
+	_mounted_count.text = "%d / %d" % [mounted, Equipment.SLOT_CATEGORIES.size()]
 
 
 func _equip_selected() -> void:
 	var selected := _items.get_selected_items()
-	if _equipment != null and not selected.is_empty():
-		_equipment.equip(_category_id, _items.get_item_metadata(selected[0]))
+	if not selected.is_empty():
+		_equip_item_at(selected[0])
+
+
+func _equip_item_at(index: int) -> void:
+	if _equipment == null or index < 0 or index >= _items.item_count:
+		return
+	var item_id: StringName = _items.get_item_metadata(index)
+	var item := _inventory.get_definition(item_id)
+	if item != null:
+		_equipment.equip(item.category, item_id)
 
 
 func _unequip(slot: StringName) -> void:
 	if _equipment != null:
 		_equipment.unequip(slot)
+
+
+func _prepare_slots() -> void:
+	for child in _slots.get_children():
+		var slot := child as PanelContainer
+		if slot == null:
+			continue
+		_slot_styles[slot] = slot.get_theme_stylebox(&"panel")
+		if not slot.has_meta(&"slot_id"):
+			continue
+		var id: StringName = slot.get_meta(&"slot_id")
+		slot.get_node("Row/Unequip").pressed.connect(_unequip.bind(id))
+		slot.gui_input.connect(_on_slot_input.bind(id, slot))
+		slot.set_drag_forwarding(_drag_equipped.bind(id, slot), _can_drop_on_slot.bind(id), _drop_on_slot.bind(id))
+	var base := _slot_styles[_slots.get_node("Weapon") as PanelContainer] as StyleBoxFlat
+	_drop_outline = base.duplicate()
+	_reject_outline = base.duplicate()
+	_drop_outline.border_color = Color("#80cbb7")
+	_drop_outline.bg_color = Color("#204741")
+	_reject_outline.border_color = Color("#98656c")
+
+
+func _on_slot_input(event: InputEvent, slot: StringName, control: Control) -> void:
+	if not (event is InputEventMouseButton and event.pressed) or _equipment == null:
+		return
+	var item_id := _equipment.get_item_id(slot)
+	if item_id.is_empty():
+		return
+	if event.button_index == MOUSE_BUTTON_LEFT and event.double_click:
+		_unequip(slot)
+	elif event.button_index == MOUSE_BUTTON_RIGHT:
+		_open_context(item_id, slot, control.get_global_transform() * event.position)
+
+
+func _drag_owned(point: Vector2) -> Variant:
+	var index := _items.get_item_at_position(point, true)
+	return null if index < 0 else _start_drag(_items.get_item_metadata(index), &"", _items)
+
+
+func _drag_equipped(_point: Vector2, slot: StringName, origin: Control) -> Variant:
+	return null if _equipment == null else _start_drag(_equipment.get_item_id(slot), slot, origin)
+
+
+func _start_drag(item_id: StringName, slot: StringName, origin: Control) -> Variant:
+	if _equipment == null or item_id.is_empty():
+		return null
+	close_context_menu()
+	var item := _inventory.get_definition(item_id)
+	var preview := PanelContainer.new()
+	preview.theme = theme
+	preview.scale = get_global_transform().get_scale()
+	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var label := Label.new()
+	label.text = item.display_name
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview.add_child(label)
+	origin.set_drag_preview(preview)
+	_drag_item = {"panel": self, "id": item_id, "slot": slot}
+	if slot.is_empty():
+		for target in _slot_styles:
+			var target_id: StringName = target.get_meta(&"slot_id", &"")
+			var allowed := _can_drop_on_slot(Vector2.ZERO, _drag_item, target_id)
+			target.add_theme_stylebox_override(&"panel", _drop_outline if allowed else _reject_outline)
+	return _drag_item
+
+
+func _can_drop_on_slot(_point: Vector2, data: Variant, slot: StringName) -> bool:
+	return _is_own_drag(data) and data["slot"] == &"" and _equipment.can_equip(slot, data["id"])
+
+
+func _drop_on_slot(point: Vector2, data: Variant, slot: StringName) -> void:
+	if _can_drop_on_slot(point, data, slot):
+		_equipment.equip(slot, data["id"])
+
+
+func _can_return_to_list(_point: Vector2, data: Variant) -> bool:
+	return _is_own_drag(data) and not data["slot"].is_empty() and \
+		_equipment.get_item_id(data["slot"]) == data["id"] and _equipment.can_unequip(data["slot"])
+
+
+func _drop_on_list(point: Vector2, data: Variant) -> void:
+	if _can_return_to_list(point, data):
+		_unequip(data["slot"])
+
+
+func _is_own_drag(data: Variant) -> bool:
+	return _equipment != null and data is Dictionary and not _drag_item.is_empty() and data == _drag_item
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and not _drag_item.is_empty():
+		for slot in _slot_styles:
+			slot.add_theme_stylebox_override(&"panel", _slot_styles[slot])
+		_drag_item = {}
+
+
+func _on_list_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		var index := _items.get_item_at_position(event.position, true)
+		if index >= 0:
+			_open_context(_items.get_item_metadata(index), &"", _items.get_global_transform() * event.position)
+
+
+func _open_context(item_id: StringName, slot: StringName, pointer: Vector2) -> void:
+	if _equipment == null:
+		return
+	var item := _inventory.get_definition(item_id)
+	var owned := slot.is_empty()
+	_menu_item = {"id": item_id, "slot": slot, "quantity": _inventory.get_quantity(item_id)}
+	_transfer.text = "장착" if owned else "해제"
+	_transfer.disabled = not (_equipment.can_equip(item.category, item_id) if owned else _equipment.can_unequip(slot))
+	_context.scale = get_global_transform().get_scale()
+	_context.size = _context.get_combined_minimum_size()
+	_clamp_context(pointer + Vector2(6, 6))
+	_context.show()
+
+
+func _clamp_context(pointer: Vector2) -> void:
+	var bounds := get_viewport().get_visible_rect()
+	var end := (bounds.end - _context.size * _context.scale).max(bounds.position)
+	_context.position = pointer.clamp(bounds.position, end)
+
+
+func close_context_menu() -> bool:
+	if not _context.visible:
+		return false
+	_context.hide()
+	_menu_item = {}
+	return true
+
+
+func _input(event: InputEvent) -> void:
+	if _context.visible and event is InputEventMouseButton and event.pressed and \
+			not _context.get_global_rect().has_point(event.position):
+		close_context_menu()
+		get_viewport().set_input_as_handled()
+
+
+func _context_item_is_current() -> bool:
+	if _menu_item.is_empty():
+		return false
+	var slot: StringName = _menu_item["slot"]
+	var id: StringName = _menu_item["id"]
+	if not slot.is_empty():
+		return _equipment.get_item_id(slot) == id
+	return _inventory.get_quantity(id) == _menu_item["quantity"] and _inventory.has_item(id)
+
+
+func _transfer_context_item() -> void:
+	var data := _menu_item
+	var current := _context_item_is_current()
+	close_context_menu()
+	if not current:
+		return
+	if data["slot"].is_empty():
+		_equipment.equip(_inventory.get_definition(data["id"]).category, data["id"])
+	else:
+		_unequip(data["slot"])
+
+
+func _inspect_context_item() -> void:
+	var data := _menu_item
+	var current := _context_item_is_current()
+	close_context_menu()
+	if not current:
+		return
+	_inspected_slot = data["slot"]
+	_items.deselect_all()
+	if _inspected_slot.is_empty():
+		for index in _items.item_count:
+			if _items.get_item_metadata(index) == data["id"]:
+				_items.select(index)
+				break
+	_show_item_details(data["id"], _inspected_slot.is_empty())
+	var page := get_parent() as ScrollContainer
+	if page != null:
+		page.ensure_control_visible.call_deferred(_details)

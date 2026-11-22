@@ -1,8 +1,8 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/equipment/equipment_panel.gd" id="1_panel"]
 [ext_resource type="Theme" path="res://scenes/game/game_menu_theme.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/ui/appearance_placeholder.svg" id="3_appearance"]
+[ext_resource type="Texture2D" path="res://assets/ui/equipment_silhouette.svg" id="3_appearance"]
 
 [sub_resource type="StyleBoxFlat" id="Card"]
 content_margin_left = 16.0
@@ -15,16 +15,82 @@ corner_radius_top_right = 11
 corner_radius_bottom_left = 11
 corner_radius_bottom_right = 11
 
-[sub_resource type="StyleBoxFlat" id="Inset"]
-content_margin_left = 10.0
-content_margin_top = 6.0
-content_margin_right = 10.0
-content_margin_bottom = 6.0
-bg_color = Color(0.083, 0.117, 0.171, 0.42)
+[sub_resource type="StyleBoxFlat" id="Slot"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.09, 0.129, 0.19, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.34, 0.48, 0.63, 0.82)
 corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_left = 7
 corner_radius_bottom_right = 7
+
+[sub_resource type="StyleBoxFlat" id="InactiveSlot"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.09, 0.125, 0.17, 0.7)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.35, 0.43, 0.53, 0.45)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="SearchBox"]
+content_margin_left = 8.0
+content_margin_top = 2.0
+content_margin_right = 8.0
+content_margin_bottom = 2.0
+bg_color = Color(0.062, 0.087, 0.133, 0.92)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="ContextSurface"]
+content_margin_left = 5.0
+content_margin_top = 5.0
+content_margin_right = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.085, 0.121, 0.181, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.29, 0.39, 0.51, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="ButtonGroup" id="EquipmentPages"]
+resource_local_to_scene = true
+
+[sub_resource type="StyleBoxEmpty" id="PageText"]
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxFlat" id="PageSelected"]
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+draw_center = false
+border_width_bottom = 1
+border_color = Color(0.53, 0.74, 1, 1)
 
 [node name="EquipmentPanel" type="MarginContainer"]
 theme = ExtResource("2_theme")
@@ -60,86 +126,350 @@ theme_override_styles/panel = SubResource("Card")
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Content/Cards/Equipped/Content"]
+[node name="Header" type="HBoxContainer" parent="Content/Cards/Equipped/Content"]
 layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Content/Cards/Equipped/Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"SectionHeading"
 text = "장착 장비"
 
-[node name="Appearance" type="PanelContainer" parent="Content/Cards/Equipped/Content"]
-custom_minimum_size = Vector2(0, 74)
+[node name="GearPage" type="Button" parent="Content/Cards/Equipped/Content/Header"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_styles/panel = SubResource("Inset")
+theme_override_colors/font_color = Color(0.66, 0.75, 0.86, 1)
+theme_override_colors/font_pressed_color = Color(0.94, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("PageText")
+theme_override_styles/hover = SubResource("PageText")
+theme_override_styles/pressed = SubResource("PageSelected")
+theme_override_styles/hover_pressed = SubResource("PageSelected")
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("EquipmentPages")
+text = "장비"
 
-[node name="Icon" type="TextureRect" parent="Content/Cards/Equipped/Content/Appearance"]
-custom_minimum_size = Vector2(38, 38)
+[node name="AccessoryPage" type="Button" parent="Content/Cards/Equipped/Content/Header"]
+unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.66, 0.75, 0.86, 1)
+theme_override_colors/font_pressed_color = Color(0.94, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("PageText")
+theme_override_styles/hover = SubResource("PageText")
+theme_override_styles/pressed = SubResource("PageSelected")
+theme_override_styles/hover_pressed = SubResource("PageSelected")
+toggle_mode = true
+button_group = SubResource("EquipmentPages")
+text = "장신구"
+
+[node name="Pages" type="Control" parent="Content/Cards/Equipped/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 324)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Slots" type="Control" parent="Content/Cards/Equipped/Content/Pages"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Silhouette" type="TextureRect" parent="Content/Cards/Equipped/Content/Pages/Slots"]
+layout_mode = 0
+anchor_left = 0.25
+anchor_top = 0.09
+anchor_right = 0.75
+anchor_bottom = 0.98
 mouse_filter = 2
 texture = ExtResource("3_appearance")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Slots" type="VBoxContainer" parent="Content/Cards/Equipped/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 5
-
-[node name="Weapon" type="PanelContainer" parent="Content/Cards/Equipped/Content/Slots"]
-layout_mode = 2
-theme_override_styles/panel = SubResource("Inset")
+[node name="Weapon" type="PanelContainer" parent="Content/Cards/Equipped/Content/Pages/Slots"]
+layout_mode = 0
+anchor_left = 0.015
+anchor_top = 0.26
+anchor_right = 0.275
+anchor_bottom = 0.77
+mouse_filter = 0
+theme_override_styles/panel = SubResource("Slot")
 metadata/slot_id = &"weapon"
 
-[node name="Row" type="HBoxContainer" parent="Content/Cards/Equipped/Content/Slots/Weapon"]
+[node name="Row" type="VBoxContainer" parent="Content/Cards/Equipped/Content/Pages/Slots/Weapon"]
 layout_mode = 2
-theme_override_constants/separation = 8
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
 
-[node name="Type" type="Label" parent="Content/Cards/Equipped/Content/Slots/Weapon/Row"]
+[node name="Type" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Weapon/Row"]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
 text = "무기"
-
-[node name="Status" type="Label" parent="Content/Cards/Equipped/Content/Slots/Weapon/Row"]
-layout_mode = 2
-size_flags_horizontal = 3
-horizontal_alignment = 2
+horizontal_alignment = 1
 text_overrun_behavior = 3
-mouse_filter = 1
-theme_type_variation = &"MutedLabel"
-text = "장착 정보 없음"
 
-[node name="Unequip" type="Button" parent="Content/Cards/Equipped/Content/Slots/Weapon/Row"]
+[node name="Status" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Weapon/Row"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 12
+text = "미장착"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Unequip" type="Button" parent="Content/Cards/Equipped/Content/Pages/Slots/Weapon/Row"]
 visible = false
 layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 13
 text = "해제"
 
-[node name="DefenseEquipment" type="PanelContainer" parent="Content/Cards/Equipped/Content/Slots"]
-layout_mode = 2
-theme_override_styles/panel = SubResource("Inset")
+[node name="DefenseEquipment" type="PanelContainer" parent="Content/Cards/Equipped/Content/Pages/Slots"]
+layout_mode = 0
+anchor_left = 0.697
+anchor_top = 0.60
+anchor_right = 0.985
+anchor_bottom = 0.975
+mouse_filter = 0
+theme_override_styles/panel = SubResource("Slot")
 metadata/slot_id = &"defense_equipment"
 
-[node name="Row" type="HBoxContainer" parent="Content/Cards/Equipped/Content/Slots/DefenseEquipment"]
+[node name="Row" type="VBoxContainer" parent="Content/Cards/Equipped/Content/Pages/Slots/DefenseEquipment"]
 layout_mode = 2
-theme_override_constants/separation = 8
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
 
-[node name="Type" type="Label" parent="Content/Cards/Equipped/Content/Slots/DefenseEquipment/Row"]
+[node name="Type" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/DefenseEquipment/Row"]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
 text = "방어장비"
-
-[node name="Status" type="Label" parent="Content/Cards/Equipped/Content/Slots/DefenseEquipment/Row"]
-layout_mode = 2
-size_flags_horizontal = 3
-horizontal_alignment = 2
+horizontal_alignment = 1
 text_overrun_behavior = 3
-mouse_filter = 1
-theme_type_variation = &"MutedLabel"
-text = "장착 정보 없음"
 
-[node name="Unequip" type="Button" parent="Content/Cards/Equipped/Content/Slots/DefenseEquipment/Row"]
+[node name="Status" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/DefenseEquipment/Row"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 12
+text = "미장착"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Unequip" type="Button" parent="Content/Cards/Equipped/Content/Pages/Slots/DefenseEquipment/Row"]
 visible = false
 layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 13
 text = "해제"
+
+[node name="Helmet" type="PanelContainer" parent="Content/Cards/Equipped/Content/Pages/Slots"]
+layout_mode = 0
+anchor_left = 0.305
+anchor_top = 0.018
+anchor_right = 0.693
+anchor_bottom = 0.21
+mouse_filter = 0
+theme_override_styles/panel = SubResource("InactiveSlot")
+tooltip_text = "현재 장착을 지원하지 않는 슬롯"
+
+[node name="Row" type="VBoxContainer" parent="Content/Cards/Equipped/Content/Pages/Slots/Helmet"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Type" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Helmet/Row"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 13
+text = "헬멧"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Status" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Helmet/Row"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 12
+text = "미지원"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Armor" type="PanelContainer" parent="Content/Cards/Equipped/Content/Pages/Slots"]
+layout_mode = 0
+anchor_left = 0.305
+anchor_top = 0.33
+anchor_right = 0.693
+anchor_bottom = 0.53
+mouse_filter = 0
+theme_override_styles/panel = SubResource("InactiveSlot")
+tooltip_text = "현재 장착을 지원하지 않는 슬롯"
+
+[node name="Row" type="VBoxContainer" parent="Content/Cards/Equipped/Content/Pages/Slots/Armor"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Type" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Armor/Row"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 13
+text = "갑옷"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Status" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Armor/Row"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 12
+text = "미지원"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Wrist" type="PanelContainer" parent="Content/Cards/Equipped/Content/Pages/Slots"]
+layout_mode = 0
+anchor_left = 0.723
+anchor_top = 0.32
+anchor_right = 0.985
+anchor_bottom = 0.53
+mouse_filter = 0
+theme_override_styles/panel = SubResource("InactiveSlot")
+tooltip_text = "현재 장착을 지원하지 않는 슬롯"
+
+[node name="Row" type="VBoxContainer" parent="Content/Cards/Equipped/Content/Pages/Slots/Wrist"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Type" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Wrist/Row"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 13
+text = "손목보호대"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Status" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Wrist/Row"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 12
+text = "미지원"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Legs" type="PanelContainer" parent="Content/Cards/Equipped/Content/Pages/Slots"]
+layout_mode = 0
+anchor_left = 0.305
+anchor_top = 0.72
+anchor_right = 0.67
+anchor_bottom = 0.975
+mouse_filter = 0
+theme_override_styles/panel = SubResource("InactiveSlot")
+tooltip_text = "현재 장착을 지원하지 않는 슬롯"
+
+[node name="Row" type="VBoxContainer" parent="Content/Cards/Equipped/Content/Pages/Slots/Legs"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Type" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Legs/Row"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 13
+text = "하체보호구"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Status" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Legs/Row"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 12
+text = "미지원"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="AccessoryInfo" type="PanelContainer" parent="Content/Cards/Equipped/Content/Pages"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_styles/panel = SubResource("InactiveSlot")
+
+[node name="Body" type="VBoxContainer" parent="Content/Cards/Equipped/Content/Pages/AccessoryInfo"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Content/Cards/Equipped/Content/Pages/AccessoryInfo/Body"]
+layout_mode = 2
+theme_type_variation = &"SectionHeading"
+text = "장신구"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="Content/Cards/Equipped/Content/Pages/AccessoryInfo/Body"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "장착 규칙과 슬롯 수는 미정입니다."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="EquipmentSummary" type="VBoxContainer" parent="Content/Cards/Equipped/Content"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Header" type="HBoxContainer" parent="Content/Cards/Equipped/Content/EquipmentSummary"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Content/Cards/Equipped/Content/EquipmentSummary/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SectionHeading"
+text = "장착 현황"
+
+[node name="MountedCount" type="Label" parent="Content/Cards/Equipped/Content/EquipmentSummary/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+
+[node name="Rows" type="GridContainer" parent="Content/Cards/Equipped/Content/EquipmentSummary"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 3
+
+[node name="WeaponSummaryLabel" type="Label" parent="Content/Cards/Equipped/Content/EquipmentSummary/Rows"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "무기"
+
+[node name="WeaponSummary" type="Label" parent="Content/Cards/Equipped/Content/EquipmentSummary/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+horizontal_alignment = 2
+text_overrun_behavior = 3
+text = "미장착"
+
+[node name="DefenseSummaryLabel" type="Label" parent="Content/Cards/Equipped/Content/EquipmentSummary/Rows"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "방어장비"
+
+[node name="DefenseSummary" type="Label" parent="Content/Cards/Equipped/Content/EquipmentSummary/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+horizontal_alignment = 2
+text_overrun_behavior = 3
+text = "미장착"
 
 [node name="Owned" type="PanelContainer" parent="Content/Cards"]
 unique_name_in_owner = true
@@ -157,6 +487,15 @@ layout_mode = 2
 theme_type_variation = &"SectionHeading"
 text = "보유 장비"
 
+[node name="Search" type="LineEdit" parent="Content/Cards/Owned/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/normal = SubResource("SearchBox")
+theme_override_styles/read_only = SubResource("SearchBox")
+theme_override_font_sizes/font_size = 15
+placeholder_text = "장비 이름 검색"
+clear_button_enabled = true
+
 [node name="Categories" type="HFlowContainer" parent="Content/Cards/Owned/Content"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -171,7 +510,8 @@ text_overrun_behavior = 3
 
 [node name="Empty" type="Label" parent="Content/Cards/Owned/Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 64)
+mouse_filter = 0
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 text = "보유 장비가 없습니다."
@@ -229,3 +569,36 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 text = "장착"
+
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="Context" type="PanelContainer" parent="Overlay"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(134, 0)
+theme = ExtResource("2_theme")
+theme_override_styles/panel = SubResource("ContextSurface")
+
+[node name="Actions" type="VBoxContainer" parent="Overlay/Context"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Transfer" type="Button" parent="Overlay/Context/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+flat = true
+text = "장착"
+
+[node name="Inspect" type="Button" parent="Overlay/Context/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+flat = true
+text = "상세 보기"
+
+[node name="Dismiss" type="Button" parent="Overlay/Context/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+flat = true
+text = "취소"

@@ -172,6 +172,8 @@ func _input(event: InputEvent) -> void:
 				_menu.open()
 	elif event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
+		if _equipment_panel.close_context_menu():
+			return
 		if _menu.visible:
 			_menu.hide()
 		elif escape_menu.visible:

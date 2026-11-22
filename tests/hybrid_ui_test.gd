@@ -291,8 +291,8 @@ func check_equipment(panel: Control, world: World) -> void:
 	var items := panel.get_node("%Items") as ItemList
 	check(slots.has_node("Weapon") and slots.has_node("DefenseEquipment"),
 		"Weapon and defense equipment have independent display slots")
-	var expected := ["무기", "방어장비", "방어구", "장신구"]
-	check(categories.get_child_count() == expected.size(), "Equipment has four categories")
+	var expected := ["전체", "무기", "방어장비", "방어구", "장신구"]
+	check(categories.get_child_count() == expected.size(), "Equipment has an all filter and four categories")
 	world.inventory.add_item(&"test_wood", 2)
 	world.inventory.add_item(&"test_stone", 1)
 	for index in range(categories.get_child_count()):
