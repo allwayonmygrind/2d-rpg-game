@@ -171,7 +171,7 @@ visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 0
-color = Color(0.025, 0.04, 0.075, 0.63)
+color = Color(0.025, 0.04, 0.075, 0.08)
 
 [node name="UnifiedCharacterMenu" parent="HUD" instance=ExtResource("9_menu")]
 visible = false

@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
 [sub_resource type="StyleBoxFlat" id="Card"]
-bg_color = Color(0.109, 0.148, 0.211, 1)
+bg_color = Color(0.109, 0.148, 0.211, 0.88)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
@@ -13,7 +13,7 @@ corner_radius_bottom_left = 7
 corner_radius_bottom_right = 7
 
 [sub_resource type="StyleBoxFlat" id="Selected"]
-bg_color = Color(0.145, 0.235, 0.357, 1)
+bg_color = Color(0.145, 0.235, 0.357, 0.88)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1

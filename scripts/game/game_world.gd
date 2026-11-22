@@ -88,7 +88,7 @@ func _ready() -> void:
 		character_state.skills, $Actor/AttackMotion, TRAINING_SLASH)
 	_combat.melee_impact.connect(gathering.harvest_impact.bind(_gathering_sites))
 	_combat.sword_hit_completed.connect(_award_combat_mastery)
-	_hud.escape_menu.visibility_changed.connect(_on_escape_menu_visibility_changed)
+	_hud.gameplay_input_blocked.connect(_suspend_gameplay_input)
 	player_fighter.defeated.connect(_on_player_defeated)
 
 
@@ -167,12 +167,11 @@ func _set_gathering_mode(next_mode: GatheringSettings.Mode) -> void:
 	_hud.escape_menu.show_gathering_mode(gathering_settings.mode, saved)
 
 
-func _on_escape_menu_visibility_changed() -> void:
-	if _hud.blocks_gameplay():
-		_player_input.suspend_gameplay()
-		gathering.stop()
-		_combat.cancel_actions()
-		_hide_interaction_prompts()
+func _suspend_gameplay_input() -> void:
+	_player_input.suspend_gameplay()
+	gathering.stop()
+	_combat.cancel_actions()
+	_hide_interaction_prompts()
 
 
 func _queue_save_command(load_requested: bool) -> void:

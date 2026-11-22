@@ -45,8 +45,8 @@ func run_tests() -> void:
 
 	var stats := panel.get_node("%Stats")
 	for stat in Definition.STAT_NAMES:
-		var name_label := stats.get_node(String(stat)) as Label
-		var value_label := stats.get_node(String(stat) + "Value") as Label
+		var name_label := stats.get_node("%s/StatName" % stat) as Label
+		var value_label := stats.get_node("%s/Total" % stat) as Label
 		check(name_label.text.ends_with("(%s)" % stat), "Shows %s name" % stat)
 		check(value_label.text == str(state.get_total_stat(stat)), "Shows %s total" % stat)
 
@@ -67,7 +67,7 @@ func run_tests() -> void:
 	await process_frame
 	await process_frame
 	check((panel.get_node("%ExperienceValue") as Label).text == "136", "Updates experience while open")
-	check((stats.get_node("LUCKValue") as Label).text == str(state.get_total_stat(&"LUCK")), "Updates stat total while open")
+	check((stats.get_node("LUCK/Total") as Label).text == str(state.get_total_stat(&"LUCK")), "Updates stat total while open")
 
 	send_key(KEY_K)
 	check(not panel.visible, "K closes the panel")

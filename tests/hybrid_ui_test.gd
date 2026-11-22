@@ -89,6 +89,9 @@ func run_checks() -> void:
 	await process_frame
 	check(root.get_visible_rect().encloses(menu.get_global_rect()) and tabs.get_tab_count() == 5 and
 		not inventory_page.is_visible_in_tree(), "Five independent tabs fit and character starts without inventory")
+	tabs.get_tab_bar().grab_focus()
+	tap(KEY_RIGHT)
+	check(tabs.current_tab == 1, "The focused text tabs support arrow-key navigation")
 	for index in [1, 2, 4, 0, 3]:
 		click_tab(tabs, index)
 		check(tabs.current_tab == index, "The top tab responds to mouse clicks")
@@ -165,9 +168,21 @@ func run_checks() -> void:
 	check((character_panel.get_node("%LevelValue") as Label).text == "4", "Character level is bound")
 	check((character_panel.get_node("%ExperienceValue") as Label).text == "87", "Experience is bound")
 	check((character_panel.get_node("%UnspentPointsValue") as Label).text == "7", "Point balance is bound")
+	var stats := character_panel.get_node("%Stats")
 	for stat in Definition.STAT_NAMES:
-		var value := character_panel.get_node("%Stats").get_node(String(stat) + "Value") as Label
+		var value := stats.get_node("%s/Total" % stat) as Label
 		check(value.text == str(state.get_total_stat(stat)), "Shows actual total for %s" % stat)
+	var invest := stats.get_node("STR/Invest") as Button
+	var before := state.get_total_stat(&"STR")
+	check(invest.is_visible_in_tree() and not invest.disabled, "The real investment control is available with points")
+	pointer(invest.get_global_rect().get_center(), true)
+	pointer(invest.get_global_rect().get_center(), false)
+	check(state.get_total_stat(&"STR") == before + 1 and state.get_unspent_points() == 6 and
+		character_panel.get_node("%UnspentPointsValue").text == "6", "Click spends one point and refreshes the same CharacterState")
+	state.invest_stat_points(&"DEX", 6)
+	await process_frame
+	await process_frame
+	check(invest.disabled, "Investment controls disable when the balance reaches zero")
 
 	click_tab(tabs, 2)
 	check(skill_panel.is_visible_in_tree() and list.item_count == 0 and skill_panel.get_node("%Empty").visible,
@@ -175,9 +190,15 @@ func run_checks() -> void:
 	var station := world.get_node("TrainingStation") as Node3D
 	world.actor.global_position = station.global_position + Vector3.RIGHT
 	await ticks(3)
+	tap(KEY_E)
+	await ticks(2)
+	check(state.skills.get_learning_progress(id) == 0, "The menu blocks world interaction")
+	tap(KEY_TAB)
 	for step in range(3):
 		tap(KEY_E)
 		await ticks(2)
+	tap(KEY_TAB)
+	click_tab(tabs, 2)
 	check(list.item_count == 1 and list.get_item_text(0).contains("훈련 베기  ·  액티브  ·  Lv.1  ·  0 XP"), "E unlocks a live skill row")
 	check(details.text.contains(skill.field) and details.text.contains(skill.subfield), "Selected skill shows both fields")
 	check(details.text.contains(skill.functions[0]), "Selected skill shows its function")
@@ -225,17 +246,24 @@ func run_checks() -> void:
 	check(not motion.visible and state.skills.get_skill_experience(id) == 0 and monster.fighter.health == 300,
 		"Typing the learned skill key in search does not activate it")
 	click_tab(tabs, 2)
+	tap(KEY_Q)
+	await ticks(11)
+	check(state.skills.get_skill_experience(id) == 0 and monster.fighter.health == 300,
+		"The skill page also blocks world attacks")
 	for expected_xp in [5, 10]:
+		tap(KEY_TAB)
 		move_mouse(world.camera.unproject_position(monster.global_position + World.HIT_HEIGHT))
 		tap(KEY_Q)
 		await ticks(11)
-		check(list.get_item_text(0).contains("%d XP" % expected_xp), "Q updates open list immediately")
+		tap(KEY_TAB)
+		click_tab(tabs, 2)
+		check(list.get_item_text(0).contains("%d XP" % expected_xp), "The skill page reflects Q use in the world")
 		check(mastery.text.contains("%s  ·  %d XP  ·  0단계" % [skill.field, expected_xp]), "Field mastery updates live")
 		check(mastery.text.contains("%s / %s  ·  %d XP" % [skill.field, skill.subfield, expected_xp]), "Subfield mastery updates live")
 		check(mastery.text.contains("%s  ·  %d XP" % [skill.functions[0], expected_xp]), "Function mastery updates live")
 		await ticks(42)
 	check(list.get_item_text(0).contains("Lv.2"), "Q advances the visible level")
-	check(monster.fighter.health == 244, "Q still deals damage with the skill page open")
+	check(monster.fighter.health == 244, "Q still deals damage outside the menu")
 
 	var mastery_before := mastery.text
 	world.player_fighter.take_hit(100, Vector2.RIGHT)

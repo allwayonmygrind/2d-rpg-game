@@ -74,9 +74,7 @@ func test_world() -> void:
 	check(not menu.visible, "Tab closes the menu from another page")
 	tap(KEY_TAB)
 	check(tabs.current_tab == 0 and not panel.is_visible_in_tree(), "Reopening shows character alone")
-	tabs.current_tab = 4
-	await process_frame
-	await process_frame
+	tap(KEY_TAB)
 
 	tap(KEY_E)
 	await ticks(3)
@@ -91,6 +89,11 @@ func test_world() -> void:
 	world.actor.global_position = wood.global_position + Vector3.BACK * 0.5
 	await ticks(3)
 	check(wood.prompt.visible, "Nearby wood station shows its prompt")
+	tap(KEY_TAB)
+	tap(KEY_E)
+	await ticks(3)
+	check(world.gathering.target == null and not wood.prompt.visible, "Tab blocks gathering at a reachable resource")
+	tap(KEY_TAB)
 	var wood_message: Label
 	for count in range(1, 6):
 		await gather_once()
@@ -108,7 +111,9 @@ func test_world() -> void:
 	for other: Control in [menu, save_status, world.get_node("HUD/RegionStatus")]:
 		check(not messages.get_global_rect().intersects(other.get_global_rect()), "Pickup rows avoid %s" % other.name)
 	check(save_status.text == save_hint, "Pickup messages leave the save hint alone")
-	check(world.inventory.get_quantity(STONE) == 1 and list.item_count == 2, "Stone collection refreshes the open inventory")
+	tap(KEY_TAB)
+	tabs.current_tab = 4
+	check(world.inventory.get_quantity(STONE) == 1 and list.item_count == 2, "The inventory reflects both gathered items")
 	check(list.get_item_text(0) == "돌 × 1" and list.get_item_text(1) == "나무 × 5", "Rows show actual quantities")
 	list.select(1)
 	list.item_selected.emit(1)
@@ -116,6 +121,7 @@ func test_world() -> void:
 	check(not panel.is_visible_in_tree(), "Equipment shows no inventory")
 	tabs.current_tab = 4
 	check(list.is_selected(1) and description.text == World.TEST_WOOD.description, "Equipment tab preserves the selected item and description")
+	tap(KEY_TAB)
 	world.actor.global_position = wood.global_position + Vector3.BACK * 0.5
 	await ticks(3)
 	await gather_once()
@@ -136,6 +142,10 @@ func test_world() -> void:
 	check(world.inventory.get_quantity(WOOD) == 7, "Message reset does not reset inventory quantity")
 	await create_timer(1.9).timeout
 	check(messages.get_child_count() == 0, "Faded rows are removed")
+	tap(KEY_TAB)
+	tabs.current_tab = 4
+	await process_frame
+	await process_frame
 	list.deselect_all()
 	var row_point := list.get_global_rect().position + Vector2(12, 12)
 	Input.action_press(&"basic_attack")

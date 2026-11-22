@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## 전투 피드백과 캐릭터·스킬 데이터를 화면에 표시한다.
 
+signal gameplay_input_blocked
+
 const CharacterState = preload("res://scripts/character_state.gd")
 const SkillDefinition = preload("res://data/skills/skill_definition.gd")
 const SkillPanel = preload("res://scripts/skills/skill_panel.gd")
@@ -79,10 +81,12 @@ func _refresh_status_scale() -> void:
 
 func _refresh_menu_hud() -> void:
 	_character_shade.visible = _menu.visible
-	var world_hud_visible := not _menu.visible and not escape_menu.visible
+	var world_hud_visible := not blocks_gameplay()
 	_gameplay_hud.visible = world_hud_visible
 	_feedback.visible = world_hud_visible
 	_region_status.visible = world_hud_visible and not _region_status.text.is_empty()
+	if not world_hud_visible:
+		gameplay_input_blocked.emit()
 
 
 func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor: CharacterBody3D,
@@ -157,7 +161,7 @@ func _input(event: InputEvent) -> void:
 	# 포커스 이동과 텍스트 입력보다 먼저 두 메뉴의 단축키를 처리한다.
 	if event.is_action(&"toggle_character_menu"):
 		get_viewport().set_input_as_handled()
-		if event.is_action_pressed(&"toggle_character_menu") and not blocks_gameplay():
+		if event.is_action_pressed(&"toggle_character_menu") and not escape_menu.visible:
 			if _menu.visible:
 				_menu.hide()
 			else:
@@ -166,14 +170,14 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if _menu.visible:
 			_menu.hide()
-		elif blocks_gameplay():
+		elif escape_menu.visible:
 			escape_menu.go_back()
 		else:
 			escape_menu.open()
 
 
 func blocks_gameplay() -> bool:
-	return escape_menu.visible
+	return _menu.visible or escape_menu.visible
 
 
 func is_editing_menu_text() -> bool:
@@ -182,7 +186,7 @@ func is_editing_menu_text() -> bool:
 
 func is_over_panel(point: Vector2) -> bool:
 	# PlayerInput also polls held attacks, so GUI event consumption alone is insufficient.
-	if blocks_gameplay() or (_character_shade.visible and _character_shade.get_global_rect().has_point(point)):
+	if blocks_gameplay():
 		return true
 	for button in [_mission_header, _mission_remove, _mission_restore]:
 		if button.is_visible_in_tree() and button.get_global_rect().has_point(point):

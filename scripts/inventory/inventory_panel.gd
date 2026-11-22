@@ -1,6 +1,7 @@
 extends PanelContainer
 
 const Inventory = preload("res://scripts/inventory/inventory.gd")
+const ITEM_ROW_BACKGROUND := Color(0.095, 0.135, 0.205, 0.86)
 
 var _inventory: Inventory
 var _item_ids: Array[StringName] = []
@@ -27,7 +28,8 @@ func _refresh() -> void:
 		_list.clear()
 		_item_ids = ids
 		for item_id in _item_ids:
-			_list.add_item("")
+			var index := _list.add_item("")
+			_list.set_item_custom_bg_color(index, ITEM_ROW_BACKGROUND)
 	for index in range(_item_ids.size()):
 		var item_id := _item_ids[index]
 		var item := _inventory.get_definition(item_id)

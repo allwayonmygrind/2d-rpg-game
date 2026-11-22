@@ -1,8 +1,28 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_panel.gd" id="1_panel"]
-
 [ext_resource type="Theme" path="res://scenes/game/game_menu_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/ui/appearance_placeholder.svg" id="3_appearance"]
+
+[sub_resource type="StyleBoxEmpty" id="Transparent"]
+
+[sub_resource type="StyleBoxFlat" id="Card"]
+content_margin_left = 16.0
+content_margin_top = 13.0
+content_margin_right = 16.0
+content_margin_bottom = 13.0
+bg_color = Color(0.117, 0.157, 0.217, 0.88)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_left = 11
+corner_radius_bottom_right = 11
+
+[sub_resource type="StyleBoxFlat" id="PreviewSurface"]
+bg_color = Color(0.083, 0.117, 0.171, 0.42)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_left = 7
+corner_radius_bottom_right = 7
 
 [node name="CharacterPanel" type="PanelContainer"]
 anchors_preset = 1
@@ -14,161 +34,167 @@ offset_right = -24.0
 grow_horizontal = 0
 mouse_filter = 2
 theme = ExtResource("2_theme")
+theme_override_styles/panel = SubResource("Transparent")
 script = ExtResource("1_panel")
 
-[node name="Content" type="VBoxContainer" parent="."]
+[node name="PageMargin" type="MarginContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="CenterRow" type="HBoxContainer" parent="PageMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="LeftSpace" type="Control" parent="PageMargin/CenterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.01
+mouse_filter = 2
+
+[node name="Content" type="VBoxContainer" parent="PageMargin/CenterRow"]
+custom_maximum_size = Vector2(840, -1)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="PageMargin/CenterRow/Content"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "캐릭터"
+
+[node name="Cards" type="BoxContainer" parent="PageMargin/CenterRow/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="OverviewCard" type="PanelContainer" parent="PageMargin/CenterRow/Content/Cards"]
+unique_name_in_owner = true
+custom_maximum_size = Vector2(-1, 300)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Card")
+
+[node name="Overview" type="VBoxContainer" parent="PageMargin/CenterRow/Content/Cards/OverviewCard"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 9
 
-[node name="Title" type="Label" parent="Content"]
-layout_mode = 2
-theme_type_variation = &"Heading"
-text = "캐릭터 상태"
-
-[node name="Progress" type="GridContainer" parent="Content"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/h_separation = 0
-theme_override_constants/v_separation = 4
-columns = 2
-
-[node name="Level" type="Label" parent="Content/Progress"]
-layout_mode = 2
-theme_type_variation = &"StatName"
-size_flags_horizontal = 3
-text = "레벨"
-
-[node name="LevelValue" type="Label" parent="Content/Progress"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"StatValue"
-text = "—"
-horizontal_alignment = 2
-
-[node name="Experience" type="Label" parent="Content/Progress"]
-layout_mode = 2
-theme_type_variation = &"StatName"
-size_flags_horizontal = 3
-text = "현재 경험치"
-
-[node name="ExperienceValue" type="Label" parent="Content/Progress"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"StatValue"
-text = "—"
-horizontal_alignment = 2
-
-[node name="UnspentPoints" type="Label" parent="Content/Progress"]
-layout_mode = 2
-theme_type_variation = &"StatName"
-size_flags_horizontal = 3
-text = "미사용 능력치 포인트"
-
-[node name="UnspentPointsValue" type="Label" parent="Content/Progress"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"StatValue"
-text = "—"
-horizontal_alignment = 2
-
-[node name="Divider" type="HSeparator" parent="Content"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="StatsTitle" type="Label" parent="Content"]
+[node name="Title" type="Label" parent="PageMargin/CenterRow/Content/Cards/OverviewCard/Overview"]
 layout_mode = 2
 theme_type_variation = &"SectionHeading"
-text = "능력치"
+text = "캐릭터 정보"
 
-[node name="Stats" type="GridContainer" parent="Content"]
+[node name="Appearance" type="PanelContainer" parent="PageMargin/CenterRow/Content/Cards/OverviewCard/Overview"]
+custom_minimum_size = Vector2(0, 104)
+custom_maximum_size = Vector2(-1, 112)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("PreviewSurface")
+
+[node name="Placeholder" type="VBoxContainer" parent="PageMargin/CenterRow/Content/Cards/OverviewCard/Overview/Appearance"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="PageMargin/CenterRow/Content/Cards/OverviewCard/Overview/Appearance/Placeholder"]
+custom_minimum_size = Vector2(35, 35)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("3_appearance")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Hint" type="Label" parent="PageMargin/CenterRow/Content/Cards/OverviewCard/Overview/Appearance/Placeholder"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "외형 미리보기 준비 중"
+horizontal_alignment = 1
+
+[node name="Progress" type="GridContainer" parent="PageMargin/CenterRow/Content/Cards/OverviewCard/Overview"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="Level" type="Label" parent="PageMargin/CenterRow/Content/Cards/OverviewCard/Overview/Progress"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text = "Lv."
+
+[node name="LevelValue" type="Label" parent="PageMargin/CenterRow/Content/Cards/OverviewCard/Overview/Progress"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+horizontal_alignment = 2
+text_overrun_behavior = 3
+
+[node name="Experience" type="Label" parent="PageMargin/CenterRow/Content/Cards/OverviewCard/Overview/Progress"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text = "EXP"
+
+[node name="ExperienceValue" type="Label" parent="PageMargin/CenterRow/Content/Cards/OverviewCard/Overview/Progress"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+horizontal_alignment = 2
+text_overrun_behavior = 3
+
+[node name="UnspentPoints" type="Label" parent="PageMargin/CenterRow/Content/Cards/OverviewCard/Overview/Progress"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_type_variation = &"MutedLabel"
+tooltip_text = "미사용 능력치 포인트"
+text = "P"
+
+[node name="UnspentPointsValue" type="Label" parent="PageMargin/CenterRow/Content/Cards/OverviewCard/Overview/Progress"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+horizontal_alignment = 2
+text_overrun_behavior = 3
+
+[node name="AttributesCard" type="PanelContainer" parent="PageMargin/CenterRow/Content/Cards"]
+unique_name_in_owner = true
+custom_maximum_size = Vector2(-1, 300)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Card")
+
+[node name="Attributes" type="VBoxContainer" parent="PageMargin/CenterRow/Content/Cards/AttributesCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="Title" type="Label" parent="PageMargin/CenterRow/Content/Cards/AttributesCard/Attributes"]
+layout_mode = 2
+theme_type_variation = &"SectionHeading"
+text = "기본 능력치"
+
+[node name="Stats" type="VBoxContainer" parent="PageMargin/CenterRow/Content/Cards/AttributesCard/Attributes"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/h_separation = 0
-theme_override_constants/v_separation = 4
-columns = 2
+theme_override_constants/separation = 4
 
-[node name="STR" type="Label" parent="Content/Stats"]
+[node name="RightSpace" type="Control" parent="PageMargin/CenterRow"]
 layout_mode = 2
-theme_type_variation = &"StatName"
 size_flags_horizontal = 3
-text = "근력 (STR)"
-
-[node name="STRValue" type="Label" parent="Content/Stats"]
-layout_mode = 2
-theme_type_variation = &"StatValue"
-text = "—"
-horizontal_alignment = 2
-
-[node name="DEX" type="Label" parent="Content/Stats"]
-layout_mode = 2
-theme_type_variation = &"StatName"
-size_flags_horizontal = 3
-text = "민첩 (DEX)"
-
-[node name="DEXValue" type="Label" parent="Content/Stats"]
-layout_mode = 2
-theme_type_variation = &"StatValue"
-text = "—"
-horizontal_alignment = 2
-
-[node name="CON" type="Label" parent="Content/Stats"]
-layout_mode = 2
-theme_type_variation = &"StatName"
-size_flags_horizontal = 3
-text = "체질 (CON)"
-
-[node name="CONValue" type="Label" parent="Content/Stats"]
-layout_mode = 2
-theme_type_variation = &"StatValue"
-text = "—"
-horizontal_alignment = 2
-
-[node name="INT" type="Label" parent="Content/Stats"]
-layout_mode = 2
-theme_type_variation = &"StatName"
-size_flags_horizontal = 3
-text = "지능 (INT)"
-
-[node name="INTValue" type="Label" parent="Content/Stats"]
-layout_mode = 2
-theme_type_variation = &"StatValue"
-text = "—"
-horizontal_alignment = 2
-
-[node name="WIL" type="Label" parent="Content/Stats"]
-layout_mode = 2
-theme_type_variation = &"StatName"
-size_flags_horizontal = 3
-text = "정신력 (WIL)"
-
-[node name="WILValue" type="Label" parent="Content/Stats"]
-layout_mode = 2
-theme_type_variation = &"StatValue"
-text = "—"
-horizontal_alignment = 2
-
-[node name="PER" type="Label" parent="Content/Stats"]
-layout_mode = 2
-theme_type_variation = &"StatName"
-size_flags_horizontal = 3
-text = "감각 (PER)"
-
-[node name="PERValue" type="Label" parent="Content/Stats"]
-layout_mode = 2
-theme_type_variation = &"StatValue"
-text = "—"
-horizontal_alignment = 2
-
-[node name="LUCK" type="Label" parent="Content/Stats"]
-layout_mode = 2
-theme_type_variation = &"StatName"
-size_flags_horizontal = 3
-text = "행운 (LUCK)"
-
-[node name="LUCKValue" type="Label" parent="Content/Stats"]
-layout_mode = 2
-theme_type_variation = &"StatValue"
-text = "—"
-horizontal_alignment = 2
+size_flags_stretch_ratio = 0.01
+mouse_filter = 2
