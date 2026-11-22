@@ -7,8 +7,8 @@
 background_mode = 1
 background_color = Color(0.085, 0.105, 0.15, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.72, 0.81, 1, 1)
-ambient_light_energy = 0.62
+ambient_light_color = Color(0.79, 0.84, 0.97, 1)
+ambient_light_energy = 0.66
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_actor"]
 radius = 0.29
@@ -24,22 +24,22 @@ environment = SubResource("Environment_room")
 
 [node name="KeyLight" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-52, -29, 0)
-light_color = Color(0.87, 0.94, 1, 1)
-light_energy = 0.8
+light_color = Color(0.92, 0.96, 1, 1)
+light_energy = 0.75
 shadow_enabled = true
 directional_shadow_max_distance = 40.0
 
 [node name="WestLight" type="OmniLight3D" parent="."]
 position = Vector3(-6.3, 1.45, 3.9)
-light_color = Color(1, 0.63, 0.31, 1)
-light_energy = 1.6
-omni_range = 5.5
+light_color = Color(1, 0.70, 0.42, 1)
+light_energy = 1.40
+omni_range = 5.25
 
 [node name="EastLight" type="OmniLight3D" parent="."]
 position = Vector3(6.2, 1.45, -2.9)
-light_color = Color(1, 0.63, 0.31, 1)
-light_energy = 1.6
-omni_range = 5.5
+light_color = Color(1, 0.70, 0.42, 1)
+light_energy = 1.40
+omni_range = 5.25
 
 [node name="Actor" type="CharacterBody3D" parent="."]
 position = Vector3(0, 0.03, 3.8)

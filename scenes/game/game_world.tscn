@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/experiments/hybrid_world.tscn" id="1_world"]
 [ext_resource type="Script" path="res://scripts/game/game_world.gd" id="2_combat"]
@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/unified_character_menu.tscn" id="9_menu"]
 [ext_resource type="PackedScene" path="res://scenes/game/escape_menu.tscn" id="19_escape"]
 [ext_resource type="PackedScene" path="res://scenes/game/gameplay_hud.tscn" id="20_gameplay_hud"]
+[ext_resource type="PackedScene" path="res://scenes/world/contact_shadow_3d.tscn" id="21_contact_shadow"]
 
 [ext_resource type="Script" path="res://scripts/game/player_input.gd" id="11_input"]
 [ext_resource type="Script" path="res://scripts/game/game_hud.gd" id="12_hud"]
@@ -73,11 +74,15 @@ material_override = SubResource("Material_warning")
 cast_shadow = 0
 script = ExtResource("8_warning")
 
+[node name="ContactShadow" parent="Monster" instance=ExtResource("21_contact_shadow")]
+
 [node name="AimMarker" type="MeshInstance3D" parent="." index="9"]
 mesh = SubResource("SphereMesh_aim")
 cast_shadow = 0
 
 [node name="AttackMotion" parent="Actor" index="2" instance=ExtResource("4_motion")]
+
+[node name="ContactShadow" parent="Actor" index="3" instance=ExtResource("21_contact_shadow")]
 
 [node name="GuardMarker" type="MeshInstance3D" parent="." index="10"]
 visible = false
