@@ -36,7 +36,6 @@ var _reject_outline := StyleBoxFlat.new()
 @onready var _description: Label = %Description
 @onready var _equip: Button = %Equip
 @onready var _slots: Control = %Slots
-@onready var _pages: Control = %Pages
 @onready var _accessory_info: PanelContainer = %AccessoryInfo
 @onready var _mounted_count: Label = %MountedCount
 @onready var _mounted_names: Dictionary[StringName, Label] = {
@@ -104,9 +103,6 @@ func _layout_cards() -> void:
 		add_theme_constant_override(&"margin_left", margin)
 		add_theme_constant_override(&"margin_right", margin)
 	_cards.vertical = width < STACK_BELOW_WIDTH
-	var diagram_height := 236.0 if width < 760.0 else 324.0
-	if _pages.custom_minimum_size.y != diagram_height:
-		_pages.custom_minimum_size.y = diagram_height
 	if _context.visible:
 		_clamp_context(_context.position)
 
@@ -178,13 +174,16 @@ func _show_details(index: int) -> void:
 
 func _show_item_details(item_id: StringName, owned: bool) -> void:
 	var item := _inventory.get_definition(item_id)
+	var slot := _equipment.get_slot_for_item(item_id) if _equipment != null else &""
 	_selection_hint.hide()
 	_details.show()
 	_detail_name.text = item.display_name
 	_detail_type.text = "분류 · %s" % CATEGORIES[item.category]
+	if item.category == &"armor" and not slot.is_empty():
+		_detail_type.text += " · " + (_mounted_names[slot].get_meta(&"caption") as Label).text
 	_description.text = item.description if not item.description.is_empty() else "설명 정보 없음"
-	_equip.visible = owned and Equipment.SLOT_CATEGORIES.has(item.category)
-	_equip.disabled = _equipment == null or not _equipment.can_equip(item.category, item_id)
+	_equip.visible = owned and not slot.is_empty()
+	_equip.disabled = _equipment == null or not _equipment.can_equip(slot, item_id)
 	_equip.tooltip_text = "현재 장비를 먼저 해제하세요." if _equip.disabled else ""
 
 
@@ -210,8 +209,6 @@ func _refresh_slots() -> void:
 			_show_item_details(inspected, false)
 	var mounted := 0
 	for row in _slot_styles:
-		if not row.has_meta(&"slot_id"):
-			continue
 		var slot: StringName = row.get_meta(&"slot_id")
 		var item := _inventory.get_definition(_equipment.get_item_id(slot))
 		var status := row.get_node("Row/Status") as Label
@@ -220,6 +217,10 @@ func _refresh_slots() -> void:
 		var summary_label := _mounted_names[slot]
 		summary_label.text = status.text
 		summary_label.tooltip_text = status.text if item != null else ""
+		if Equipment.SLOT_CATEGORIES[slot] == &"armor":
+			var title := summary_label.get_meta(&"caption") as Label
+			title.visible = item != null
+			summary_label.visible = item != null
 		if item != null:
 			mounted += 1
 		row.tooltip_text = item.display_name if item != null else ""
@@ -239,9 +240,7 @@ func _equip_item_at(index: int) -> void:
 	if _equipment == null or index < 0 or index >= _items.item_count:
 		return
 	var item_id: StringName = _items.get_item_metadata(index)
-	var item := _inventory.get_definition(item_id)
-	if item != null:
-		_equipment.equip(item.category, item_id)
+	_equipment.equip(_equipment.get_slot_for_item(item_id), item_id)
 
 
 func _unequip(slot: StringName) -> void:
@@ -252,12 +251,14 @@ func _unequip(slot: StringName) -> void:
 func _prepare_slots() -> void:
 	for child in _slots.get_children():
 		var slot := child as PanelContainer
-		if slot == null:
+		if slot == null or not slot.has_meta(&"slot_id"):
 			continue
 		_slot_styles[slot] = slot.get_theme_stylebox(&"panel")
-		if not slot.has_meta(&"slot_id"):
-			continue
 		var id: StringName = slot.get_meta(&"slot_id")
+		var title: String = slot.get_meta(&"slot_title")
+		(slot.get_node("Row/Type") as Label).text = title
+		if Equipment.SLOT_CATEGORIES[id] == &"armor":
+			_add_armor_summary(id, title)
 		slot.get_node("Row/Unequip").pressed.connect(_unequip.bind(id))
 		slot.gui_input.connect(_on_slot_input.bind(id, slot))
 		slot.set_drag_forwarding(_drag_equipped.bind(id, slot), _can_drop_on_slot.bind(id), _drop_on_slot.bind(id))
@@ -267,6 +268,23 @@ func _prepare_slots() -> void:
 	_drop_outline.border_color = Color("#80cbb7")
 	_drop_outline.bg_color = Color("#204741")
 	_reject_outline.border_color = Color("#98656c")
+
+
+func _add_armor_summary(id: StringName, title: String) -> void:
+	var caption := Label.new()
+	caption.text = title
+	caption.theme_type_variation = &"MutedLabel"
+	caption.hide()
+	%Rows.add_child(caption)
+	var name_label := Label.new()
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	name_label.set_meta(&"caption", caption)
+	name_label.hide()
+	%Rows.add_child(name_label)
+	_mounted_names[id] = name_label
 
 
 func _on_slot_input(event: InputEvent, slot: StringName, control: Control) -> void:
@@ -353,11 +371,12 @@ func _on_list_input(event: InputEvent) -> void:
 func _open_context(item_id: StringName, slot: StringName, pointer: Vector2) -> void:
 	if _equipment == null:
 		return
-	var item := _inventory.get_definition(item_id)
 	var owned := slot.is_empty()
 	_menu_item = {"id": item_id, "slot": slot, "quantity": _inventory.get_quantity(item_id)}
 	_transfer.text = "장착" if owned else "해제"
-	_transfer.disabled = not (_equipment.can_equip(item.category, item_id) if owned else _equipment.can_unequip(slot))
+	var can_transfer := _equipment.can_equip(_equipment.get_slot_for_item(item_id), item_id) if owned \
+		else _equipment.can_unequip(slot)
+	_transfer.disabled = not can_transfer
 	_context.scale = get_global_transform().get_scale()
 	_context.size = _context.get_combined_minimum_size()
 	_clamp_context(pointer + Vector2(6, 6))
@@ -402,7 +421,7 @@ func _transfer_context_item() -> void:
 	if not current:
 		return
 	if data["slot"].is_empty():
-		_equipment.equip(_inventory.get_definition(data["id"]).category, data["id"])
+		_equipment.equip(_equipment.get_slot_for_item(data["id"]), data["id"])
 	else:
 		_unequip(data["slot"])
 

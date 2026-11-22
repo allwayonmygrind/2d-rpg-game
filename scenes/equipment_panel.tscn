@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/equipment/equipment_panel.gd" id="1_panel"]
 [ext_resource type="Theme" path="res://scenes/game/game_menu_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" path="res://assets/ui/equipment_silhouette.svg" id="3_appearance"]
+[ext_resource type="PackedScene" path="res://scenes/equipment_slot.tscn" id="4_slot"]
 
 [sub_resource type="StyleBoxFlat" id="Card"]
 content_margin_left = 16.0
@@ -14,22 +15,6 @@ corner_radius_top_left = 11
 corner_radius_top_right = 11
 corner_radius_bottom_left = 11
 corner_radius_bottom_right = 11
-
-[sub_resource type="StyleBoxFlat" id="Slot"]
-content_margin_left = 4.0
-content_margin_top = 4.0
-content_margin_right = 4.0
-content_margin_bottom = 4.0
-bg_color = Color(0.09, 0.129, 0.19, 0.9)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.34, 0.48, 0.63, 0.82)
-corner_radius_top_left = 7
-corner_radius_top_right = 7
-corner_radius_bottom_left = 7
-corner_radius_bottom_right = 7
 
 [sub_resource type="StyleBoxFlat" id="InactiveSlot"]
 content_margin_left = 4.0
@@ -167,7 +152,7 @@ text = "장신구"
 
 [node name="Pages" type="Control" parent="Content/Cards/Equipped/Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 324)
+custom_minimum_size = Vector2(0, 420)
 layout_mode = 2
 mouse_filter = 2
 
@@ -189,209 +174,104 @@ texture = ExtResource("3_appearance")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Weapon" type="PanelContainer" parent="Content/Cards/Equipped/Content/Pages/Slots"]
+[node name="Weapon" parent="Content/Cards/Equipped/Content/Pages/Slots" instance=ExtResource("4_slot")]
 layout_mode = 0
-anchor_left = 0.015
-anchor_top = 0.26
-anchor_right = 0.275
-anchor_bottom = 0.77
-mouse_filter = 0
-theme_override_styles/panel = SubResource("Slot")
+anchor_left = 0.01
+anchor_top = 0.23
+anchor_right = 0.26
+anchor_bottom = 0.79
 metadata/slot_id = &"weapon"
+metadata/slot_title = "무기"
 
-[node name="Row" type="VBoxContainer" parent="Content/Cards/Equipped/Content/Pages/Slots/Weapon"]
-layout_mode = 2
-mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 2
-
-[node name="Type" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Weapon/Row"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-text = "무기"
-horizontal_alignment = 1
-text_overrun_behavior = 3
-
-[node name="Status" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Weapon/Row"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 12
-text = "미장착"
-horizontal_alignment = 1
-text_overrun_behavior = 3
-
-[node name="Unequip" type="Button" parent="Content/Cards/Equipped/Content/Pages/Slots/Weapon/Row"]
-visible = false
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 13
-text = "해제"
-
-[node name="DefenseEquipment" type="PanelContainer" parent="Content/Cards/Equipped/Content/Pages/Slots"]
+[node name="DefenseEquipment" parent="Content/Cards/Equipped/Content/Pages/Slots" instance=ExtResource("4_slot")]
 layout_mode = 0
-anchor_left = 0.697
-anchor_top = 0.60
-anchor_right = 0.985
-anchor_bottom = 0.975
-mouse_filter = 0
-theme_override_styles/panel = SubResource("Slot")
+anchor_left = 0.74
+anchor_top = 0.66
+anchor_right = 0.99
+anchor_bottom = 0.99
 metadata/slot_id = &"defense_equipment"
+metadata/slot_title = "방어장비"
 
-[node name="Row" type="VBoxContainer" parent="Content/Cards/Equipped/Content/Pages/Slots/DefenseEquipment"]
-layout_mode = 2
-mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 2
-
-[node name="Type" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/DefenseEquipment/Row"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-text = "방어장비"
-horizontal_alignment = 1
-text_overrun_behavior = 3
-
-[node name="Status" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/DefenseEquipment/Row"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 12
-text = "미장착"
-horizontal_alignment = 1
-text_overrun_behavior = 3
-
-[node name="Unequip" type="Button" parent="Content/Cards/Equipped/Content/Pages/Slots/DefenseEquipment/Row"]
-visible = false
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 13
-text = "해제"
-
-[node name="Helmet" type="PanelContainer" parent="Content/Cards/Equipped/Content/Pages/Slots"]
+[node name="Helmet" parent="Content/Cards/Equipped/Content/Pages/Slots" instance=ExtResource("4_slot")]
 layout_mode = 0
-anchor_left = 0.305
-anchor_top = 0.018
-anchor_right = 0.693
-anchor_bottom = 0.21
-mouse_filter = 0
-theme_override_styles/panel = SubResource("InactiveSlot")
-tooltip_text = "현재 장착을 지원하지 않는 슬롯"
+anchor_left = 0.36
+anchor_top = 0.01
+anchor_right = 0.64
+anchor_bottom = 0.19
+metadata/slot_id = &"head"
+metadata/slot_title = "머리"
 
-[node name="Row" type="VBoxContainer" parent="Content/Cards/Equipped/Content/Pages/Slots/Helmet"]
-layout_mode = 2
-mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 2
-
-[node name="Type" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Helmet/Row"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 13
-text = "헬멧"
-horizontal_alignment = 1
-text_overrun_behavior = 3
-
-[node name="Status" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Helmet/Row"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 12
-text = "미지원"
-horizontal_alignment = 1
-text_overrun_behavior = 3
-
-[node name="Armor" type="PanelContainer" parent="Content/Cards/Equipped/Content/Pages/Slots"]
+[node name="Armor" parent="Content/Cards/Equipped/Content/Pages/Slots" instance=ExtResource("4_slot")]
 layout_mode = 0
-anchor_left = 0.305
-anchor_top = 0.33
-anchor_right = 0.693
-anchor_bottom = 0.53
-mouse_filter = 0
-theme_override_styles/panel = SubResource("InactiveSlot")
-tooltip_text = "현재 장착을 지원하지 않는 슬롯"
+anchor_left = 0.36
+anchor_top = 0.21
+anchor_right = 0.64
+anchor_bottom = 0.39
+metadata/slot_id = &"torso"
+metadata/slot_title = "몸통"
 
-[node name="Row" type="VBoxContainer" parent="Content/Cards/Equipped/Content/Pages/Slots/Armor"]
-layout_mode = 2
-mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 2
-
-[node name="Type" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Armor/Row"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 13
-text = "갑옷"
-horizontal_alignment = 1
-text_overrun_behavior = 3
-
-[node name="Status" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Armor/Row"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 12
-text = "미지원"
-horizontal_alignment = 1
-text_overrun_behavior = 3
-
-[node name="Wrist" type="PanelContainer" parent="Content/Cards/Equipped/Content/Pages/Slots"]
+[node name="Shoulders" parent="Content/Cards/Equipped/Content/Pages/Slots" instance=ExtResource("4_slot")]
 layout_mode = 0
-anchor_left = 0.723
-anchor_top = 0.32
-anchor_right = 0.985
-anchor_bottom = 0.53
-mouse_filter = 0
-theme_override_styles/panel = SubResource("InactiveSlot")
-tooltip_text = "현재 장착을 지원하지 않는 슬롯"
+anchor_left = 0.01
+anchor_top = 0.01
+anchor_right = 0.26
+anchor_bottom = 0.19
+metadata/slot_id = &"shoulders"
+metadata/slot_title = "어깨"
 
-[node name="Row" type="VBoxContainer" parent="Content/Cards/Equipped/Content/Pages/Slots/Wrist"]
-layout_mode = 2
-mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 2
-
-[node name="Type" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Wrist/Row"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 13
-text = "손목보호대"
-horizontal_alignment = 1
-text_overrun_behavior = 3
-
-[node name="Status" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Wrist/Row"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 12
-text = "미지원"
-horizontal_alignment = 1
-text_overrun_behavior = 3
-
-[node name="Legs" type="PanelContainer" parent="Content/Cards/Equipped/Content/Pages/Slots"]
+[node name="Arms" parent="Content/Cards/Equipped/Content/Pages/Slots" instance=ExtResource("4_slot")]
 layout_mode = 0
-anchor_left = 0.305
-anchor_top = 0.72
-anchor_right = 0.67
-anchor_bottom = 0.975
-mouse_filter = 0
-theme_override_styles/panel = SubResource("InactiveSlot")
-tooltip_text = "현재 장착을 지원하지 않는 슬롯"
+anchor_left = 0.74
+anchor_top = 0.01
+anchor_right = 0.99
+anchor_bottom = 0.19
+metadata/slot_id = &"arms"
+metadata/slot_title = "팔"
 
-[node name="Row" type="VBoxContainer" parent="Content/Cards/Equipped/Content/Pages/Slots/Legs"]
-layout_mode = 2
-mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 2
+[node name="Wrist" parent="Content/Cards/Equipped/Content/Pages/Slots" instance=ExtResource("4_slot")]
+layout_mode = 0
+anchor_left = 0.74
+anchor_top = 0.226
+anchor_right = 0.99
+anchor_bottom = 0.406
+metadata/slot_id = &"wrists"
+metadata/slot_title = "손목"
 
-[node name="Type" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Legs/Row"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 13
-text = "하체보호구"
-horizontal_alignment = 1
-text_overrun_behavior = 3
+[node name="Hands" parent="Content/Cards/Equipped/Content/Pages/Slots" instance=ExtResource("4_slot")]
+layout_mode = 0
+anchor_left = 0.74
+anchor_top = 0.443
+anchor_right = 0.99
+anchor_bottom = 0.623
+metadata/slot_id = &"hands"
+metadata/slot_title = "손"
 
-[node name="Status" type="Label" parent="Content/Cards/Equipped/Content/Pages/Slots/Legs/Row"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 12
-text = "미지원"
-horizontal_alignment = 1
-text_overrun_behavior = 3
+[node name="Waist" parent="Content/Cards/Equipped/Content/Pages/Slots" instance=ExtResource("4_slot")]
+layout_mode = 0
+anchor_left = 0.36
+anchor_top = 0.41
+anchor_right = 0.64
+anchor_bottom = 0.59
+metadata/slot_id = &"waist"
+metadata/slot_title = "허리"
+
+[node name="Legs" parent="Content/Cards/Equipped/Content/Pages/Slots" instance=ExtResource("4_slot")]
+layout_mode = 0
+anchor_left = 0.36
+anchor_top = 0.61
+anchor_right = 0.64
+anchor_bottom = 0.79
+metadata/slot_id = &"legs"
+metadata/slot_title = "하체"
+
+[node name="Feet" parent="Content/Cards/Equipped/Content/Pages/Slots" instance=ExtResource("4_slot")]
+layout_mode = 0
+anchor_left = 0.36
+anchor_top = 0.81
+anchor_right = 0.64
+anchor_bottom = 0.99
+metadata/slot_id = &"feet"
+metadata/slot_title = "발"
 
 [node name="AccessoryInfo" type="PanelContainer" parent="Content/Cards/Equipped/Content/Pages"]
 unique_name_in_owner = true
@@ -438,6 +318,7 @@ layout_mode = 2
 theme_type_variation = &"MutedLabel"
 
 [node name="Rows" type="GridContainer" parent="Content/Cards/Equipped/Content/EquipmentSummary"]
+unique_name_in_owner = true
 layout_mode = 2
 columns = 2
 theme_override_constants/h_separation = 8

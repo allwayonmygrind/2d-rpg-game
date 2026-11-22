@@ -5,11 +5,21 @@ const Inventory = preload("res://scripts/inventory/inventory.gd")
 const SLOT_CATEGORIES := {
 	&"weapon": &"weapon",
 	&"defense_equipment": &"defense_equipment",
+	&"head": &"armor",
+	&"torso": &"armor",
+	&"shoulders": &"armor",
+	&"arms": &"armor",
+	&"wrists": &"armor",
+	&"hands": &"armor",
+	&"waist": &"armor",
+	&"legs": &"armor",
+	&"feet": &"armor",
 }
 
 signal changed
 
 var _inventory: Inventory
+# 각 슬롯에 한 개의 실물을 보관한다. 같은 정의의 나머지 실물은 인벤토리에 남는다.
 var _equipped: Dictionary[StringName, StringName] = {}
 
 
@@ -21,9 +31,17 @@ func get_item_id(slot: StringName) -> StringName:
 	return _equipped.get(slot, &"")
 
 
+func get_slot_for_item(item_id: StringName) -> StringName:
+	var item := _inventory.get_definition(item_id)
+	if item == null:
+		return &""
+	var slot := item.armor_part if item.category == &"armor" else item.category
+	return slot if SLOT_CATEGORIES.get(slot, &"") == item.category else &""
+
+
 func can_equip(slot: StringName, item_id: StringName) -> bool:
-	return get_item_id(slot).is_empty() and item_id not in _equipped.values() and \
-		_matches_slot(slot, item_id) and _inventory.has_item(item_id)
+	return not slot.is_empty() and get_item_id(slot).is_empty() and \
+		get_slot_for_item(item_id) == slot and _inventory.has_item(item_id)
 
 
 func equip(slot: StringName, item_id: StringName) -> bool:
@@ -55,7 +73,7 @@ func save_snapshot() -> Dictionary:
 
 
 ## 각 슬롯의 문자열 ID가 1개 장착을 뜻한다. 저장 데이터에 별도 수량 필드는 없다.
-func validate_snapshot(snapshot: Variant) -> Variant:
+func validate_snapshot(snapshot: Variant, allow_armor := true) -> Variant:
 	if not snapshot is Dictionary or snapshot.size() > SLOT_CATEGORIES.size():
 		return null
 	var restored: Dictionary[StringName, StringName] = {}
@@ -65,7 +83,9 @@ func validate_snapshot(snapshot: Variant) -> Variant:
 			return null
 		var slot := StringName(key)
 		var item_id := StringName(value)
-		if not _matches_slot(slot, item_id) or item_id in restored.values():
+		if slot.is_empty() or get_slot_for_item(item_id) != slot:
+			return null
+		if not allow_armor and SLOT_CATEGORIES[slot] == &"armor":
 			return null
 		restored[slot] = item_id
 	return restored
@@ -78,11 +98,6 @@ func apply_validated_snapshot(restored: Dictionary[StringName, StringName], noti
 	if notify:
 		changed.emit()
 	return true
-
-
-func _matches_slot(slot: StringName, item_id: StringName) -> bool:
-	var item := _inventory.get_definition(item_id)
-	return SLOT_CATEGORIES.has(slot) and item != null and item.category == SLOT_CATEGORIES[slot]
 
 
 func _notify_transfer() -> void:

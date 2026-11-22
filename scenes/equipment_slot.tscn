@@ -1,0 +1,60 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="StyleBoxFlat" id="Slot"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.09, 0.129, 0.19, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.34, 0.48, 0.63, 0.82)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_left = 7
+corner_radius_bottom_right = 7
+
+[sub_resource type="StyleBoxEmpty" id="SlotAction"]
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
+
+[node name="EquipmentSlot" type="PanelContainer"]
+layout_mode = 0
+mouse_filter = 0
+theme_override_styles/panel = SubResource("Slot")
+
+[node name="Row" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Type" type="Label" parent="Row"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Status" type="Label" parent="Row"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 12
+text = "미장착"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Unequip" type="Button" parent="Row"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+flat = true
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("SlotAction")
+theme_override_styles/hover = SubResource("SlotAction")
+theme_override_styles/pressed = SubResource("SlotAction")
+theme_override_styles/disabled = SubResource("SlotAction")
+text = "해제"

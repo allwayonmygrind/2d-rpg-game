@@ -289,7 +289,7 @@ func load_game() -> bool:
 		_hud.show_save_status("불러오기 실패 · 인벤토리 저장 데이터가 손상됐습니다")
 		return false
 	var equipment_data: Variant = snapshot["equipment"] if snapshot["version"] >= SaveSlot.EQUIPMENT_VERSION else {}
-	var equipped: Variant = equipment.validate_snapshot(equipment_data)
+	var equipped: Variant = equipment.validate_snapshot(equipment_data, snapshot["version"] >= SaveSlot.ARMOR_VERSION)
 	if equipped == null:
 		_hud.show_save_status("불러오기 실패 · 장비 저장 데이터가 손상됐습니다")
 		return false
