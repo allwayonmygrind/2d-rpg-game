@@ -144,6 +144,7 @@ func restore_partial(world: World) -> void:
 	check(wood.remaining == 6 and ore.remaining == 0, "Restart restores resources without replenishing them")
 	check(world.actor.global_position.distance_to(FIXED_POSITION) < 0.02, "Load restores fixed-region position")
 	check(monster.global_position.is_equal_approx(MONSTER_POSITION) and monster.fighter.health == MONSTER_HP and monster.fighter.facing == MONSTER_FACING, "Restart restores live monster position, HP and facing")
+	key(KEY_TAB)
 	# The old monster position overlaps the saved player position and will be replaced.
 	monster.global_position = FIXED_POSITION
 	monster.fighter.take_hit(7, Vector2.RIGHT)
@@ -219,6 +220,7 @@ func restore_full(world: World) -> void:
 	check((world.get_node("HUD/RegionStatus") as Label).text.contains(str(REGION_SEED)), "Region HUD reflects the restored seed")
 	check((tabs.get_node("Skills/SkillPanel").get_node("%SkillList") as ItemList).item_count == 1, "Skill tab refreshes")
 	check(world.camera.global_position.distance_to(world.actor.global_position + Vector3.UP * 0.55) < 24.01, "Camera stays with restored actor")
+	key(KEY_TAB)
 
 	var terrain := regions.get_node("GeneratedTerrain")
 	var half_width := regions.connection_width * 0.5
@@ -440,7 +442,7 @@ func test_mastery_restore_rules(world: World, monster: Monster, regions: Regions
 	var missing := saved.duplicate(true)
 	missing["character"].erase("masteries")
 	write_raw(JSON.stringify(missing))
-	check(not world.load_game(), "V5 requires masteries")
+	check(not world.load_game(), "Current saves require masteries")
 	check(world.character_state.save_snapshot() == state and world.inventory.save_snapshot() == inventory and
 		monster.save_snapshot() == monster_state and world.actor.global_position == position and
 		regions.world_seed == WORLD_SEED and wood.remaining == 6, "Invalid mastery leaves all live state unchanged")
@@ -454,8 +456,11 @@ func test_mastery_restore_rules(world: World, monster: Monster, regions: Regions
 		world.character_state.skills.get_skill_experience(World.TRAINING_SLASH.skill_id) == 42 and wood.remaining == 6,
 		"V4 keeps skills and resources without converting category XP into masteries")
 	check(FileAccess.get_file_as_string(Slot.TEST_PATH) == content, "Reading v4 does not rewrite its data")
-	write_raw(JSON.stringify(saved))
-	check(world.load_game() and world.character_state.masteries.get_experience(&"woodcutting") == BIG_XP, "V5 restores mastery after legacy loading")
+	var v5 := saved.duplicate(true)
+	v5["version"] = Slot.MASTERY_VERSION
+	v5.erase("equipment")
+	write_raw(JSON.stringify(v5))
+	check(world.load_game() and world.character_state.masteries.get_experience(&"woodcutting") == BIG_XP, "V5 retains mastery XP")
 
 
 func resources_at_defaults(world: World) -> bool:

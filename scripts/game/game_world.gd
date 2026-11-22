@@ -16,6 +16,7 @@ const CameraZoom = preload("res://scripts/game/camera_zoom.gd")
 const WorldRegions = preload("res://scripts/world/world_regions.gd")
 const SaveSlot = preload("res://scripts/save/save_slot.gd")
 const Inventory = preload("res://scripts/inventory/inventory.gd")
+const Equipment = preload("res://scripts/equipment/equipment_state.gd")
 const GatheringSite = preload("res://scripts/gathering/gathering_resource.gd")
 const GatheringController = preload("res://scripts/gathering/gathering_controller.gd")
 const GatheringSettings = preload("res://scripts/gathering/gathering_settings.gd")
@@ -32,6 +33,7 @@ enum SaveCommand { NONE, SAVE, LOAD }
 
 var character_state: CharacterState
 var inventory := Inventory.new([TEST_WOOD, TEST_STONE])
+var equipment: Equipment
 var player_fighter := Fighter.new(100, DefenseProfile.new())
 var save_slot := SaveSlot.new()
 var gathering_settings := GatheringSettings.new()
@@ -67,7 +69,8 @@ func _ready() -> void:
 	_monster.target = actor
 	_monster.target_fighter = player_fighter
 
-	_hud.bind(character_state, TRAINING_SLASH, camera, actor, player_fighter, inventory)
+	equipment = Equipment.new(inventory)
+	_hud.bind(character_state, TRAINING_SLASH, camera, actor, player_fighter, inventory, equipment)
 	_camera_zoom = CameraZoom.new(camera)
 	add_child(_camera_zoom)
 	_hud.escape_menu.bind_camera_zoom(_camera_zoom)
@@ -252,7 +255,8 @@ func save_game() -> bool:
 	if not verified.restore_snapshot(character, _save_skill_definitions):
 		_hud.show_save_status("저장 실패 · 캐릭터 데이터를 저장할 수 없습니다")
 		return false
-	if not save_slot.save_snapshot(character, world, monsters, inventory.save_snapshot(), _resource_snapshot()):
+	if not save_slot.save_snapshot(character, world, monsters, inventory.save_snapshot(),
+			_resource_snapshot(), equipment.save_snapshot()):
 		_hud.show_save_status("저장 실패 · " + save_slot.error_message)
 		return false
 	_hud.show_save_status("저장 완료")
@@ -284,6 +288,11 @@ func load_game() -> bool:
 	if quantities == null:
 		_hud.show_save_status("불러오기 실패 · 인벤토리 저장 데이터가 손상됐습니다")
 		return false
+	var equipment_data: Variant = snapshot["equipment"] if snapshot["version"] >= SaveSlot.EQUIPMENT_VERSION else {}
+	var equipped: Variant = equipment.validate_snapshot(equipment_data)
+	if equipped == null:
+		_hud.show_save_status("불러오기 실패 · 장비 저장 데이터가 손상됐습니다")
+		return false
 	var resources: Dictionary = snapshot["resources"] if snapshot["version"] >= SaveSlot.RESOURCE_VERSION else _resource_snapshot(true)
 	if not _valid_resource_snapshot(resources):
 		_hud.show_save_status("불러오기 실패 · 채집 자원 저장 데이터가 손상됐습니다")
@@ -291,7 +300,7 @@ func load_game() -> bool:
 
 	# 캐릭터도 내부 검증을 마친 뒤에만 적용한다. UI에는 전체 복원이 끝난 뒤 알린다.
 	var character: Dictionary = snapshot["character"]
-	if snapshot["version"] < SaveSlot.VERSION:
+	if snapshot["version"] < SaveSlot.MASTERY_VERSION:
 		character = character.duplicate()
 		character.erase("masteries")
 	if not character_state.restore_snapshot(character, _save_skill_definitions, false):
@@ -301,6 +310,7 @@ func load_game() -> bool:
 	if has_monsters:
 		_monster.restore_snapshot(monster)
 	var inventory_changed := inventory.apply_validated_snapshot(quantities, false)
+	var equipment_changed := equipment.apply_validated_snapshot(equipped, false)
 	gathering.stop()
 	for site: GatheringSite in _gathering_sites.get_children():
 		site.restore_remaining(int(resources[site.save_id]))
@@ -316,6 +326,8 @@ func load_game() -> bool:
 	character_state.masteries.changed.emit()
 	if inventory_changed:
 		inventory.changed.emit()
+	if equipment_changed:
+		equipment.changed.emit()
 	_hud.show_save_status("불러오기 완료")
 	return true
 

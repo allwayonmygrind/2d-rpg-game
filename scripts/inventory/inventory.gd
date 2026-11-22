@@ -16,18 +16,19 @@ func _init(definitions: Array[Item]) -> void:
 			_definitions[item.item_id] = item
 
 
-func add_item(item_id: StringName, amount: int) -> bool:
+func add_item(item_id: StringName, amount: int, notify := true) -> bool:
 	if not _definitions.has(item_id) or amount <= 0:
 		return false
 	var current := get_quantity(item_id)
 	if amount > MAX_QUANTITY - current:
 		return false
 	_quantities[item_id] = current + amount
-	changed.emit()
+	if notify:
+		changed.emit()
 	return true
 
 
-func remove_item(item_id: StringName, amount: int) -> bool:
+func remove_item(item_id: StringName, amount: int, notify := true) -> bool:
 	if not has_item(item_id, amount):
 		return false
 	var remaining := get_quantity(item_id) - amount
@@ -35,7 +36,8 @@ func remove_item(item_id: StringName, amount: int) -> bool:
 		_quantities.erase(item_id)
 	else:
 		_quantities[item_id] = remaining
-	changed.emit()
+	if notify:
+		changed.emit()
 	return true
 
 

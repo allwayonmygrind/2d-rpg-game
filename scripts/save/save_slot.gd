@@ -5,7 +5,9 @@ const LEGACY_VERSION := 1
 const MONSTER_VERSION := 2
 const INVENTORY_VERSION := 3
 const RESOURCE_VERSION := 4
-const VERSION := 5
+const MASTERY_VERSION := 5
+const EQUIPMENT_VERSION := 6
+const VERSION := EQUIPMENT_VERSION
 const PATH := "user://save_foundation.json"
 const TEST_PATH := "user://save_foundation_test.json"
 const MAX_BYTES := 2 * 1024 * 1024
@@ -18,11 +20,12 @@ func _init(test_slot := false) -> void:
 	_path = TEST_PATH if test_slot else PATH
 
 
-func save_snapshot(character: Dictionary, world: Dictionary, monsters: Dictionary, inventory: Dictionary, resources: Dictionary) -> bool:
+func save_snapshot(character: Dictionary, world: Dictionary, monsters: Dictionary, inventory: Dictionary,
+		resources: Dictionary, equipment: Dictionary = {}) -> bool:
 	error_message = ""
 	var snapshot := {
 		"version": VERSION, "character": character, "world": world,
-		"monsters": monsters, "inventory": inventory, "resources": resources,
+		"monsters": monsters, "inventory": inventory, "resources": resources, "equipment": equipment,
 	}
 	var content := JSON.stringify(snapshot, "", true, true)
 	if content.to_utf8_buffer().size() > MAX_BYTES:
@@ -86,8 +89,10 @@ func read_snapshot() -> Dictionary:
 		return _read_failure("인벤토리 저장 데이터가 손상됐습니다")
 	if version >= RESOURCE_VERSION and not snapshot.get("resources") is Dictionary:
 		return _read_failure("채집 자원 저장 데이터가 손상됐습니다")
-	if version == VERSION and not snapshot["character"].get("masteries") is Dictionary:
+	if version >= MASTERY_VERSION and not snapshot["character"].get("masteries") is Dictionary:
 		return _read_failure("숙련도 저장 데이터가 손상됐습니다")
+	if version >= EQUIPMENT_VERSION and not snapshot.get("equipment") is Dictionary:
+		return _read_failure("장비 저장 데이터가 손상됐습니다")
 	return snapshot
 
 

@@ -88,7 +88,7 @@ allow_investment = true
 [node name="Equipment" type="ScrollContainer" parent="MainLayout/LeftContent"]
 visible = false
 layout_mode = 2
-horizontal_scroll_mode = 0
+horizontal_scroll_mode = 3
 follow_focus = true
 metadata/title = "장비"
 

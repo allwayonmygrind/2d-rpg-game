@@ -15,6 +15,7 @@ const Region = preload("res://scripts/world/world_region.gd")
 const Inventory = preload("res://scripts/inventory/inventory.gd")
 const InventoryPanel = preload("res://scripts/inventory/inventory_panel.gd")
 const EquipmentPanel = preload("res://scripts/equipment/equipment_panel.gd")
+const Equipment = preload("res://scripts/equipment/equipment_state.gd")
 const Item = preload("res://data/items/item_definition.gd")
 const PickupMessages = preload("res://scripts/game/pickup_messages.gd")
 const MasteryPanel = preload("res://scripts/mastery/mastery_panel.gd")
@@ -92,7 +93,7 @@ func _refresh_menu_hud() -> void:
 
 
 func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor: CharacterBody3D,
-		player: Fighter, inventory: Inventory) -> void:
+		player: Fighter, inventory: Inventory, equipment: Equipment) -> void:
 	_state = state
 	_skill = skill
 	_camera = camera
@@ -100,7 +101,7 @@ func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor
 	_skill_panel.bind_skills(_state.skills)
 	_character_panel.bind_character(_state)
 	_inventory_panel.bind_inventory(inventory)
-	_equipment_panel.bind_inventory(inventory)
+	_equipment_panel.bind_equipment(inventory, equipment)
 	_mastery_panel.bind_masteries(_state.masteries)
 	_state.level_changed.connect(_refresh_level)
 	_state.skills.changed.connect(_refresh_skill_status)

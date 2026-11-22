@@ -1,8 +1,11 @@
 extends MarginContainer
-## 인벤토리에 명시된 장비 분류만 조회한다. 장착 상태와 효과 계산은 별도 시스템에서 연결한다.
+## 인벤토리와 장착 상태를 표시하고 장착·해제 요청을 전달한다.
 
 const Inventory = preload("res://scripts/inventory/inventory.gd")
+const Equipment = preload("res://scripts/equipment/equipment_state.gd")
 const STACK_BELOW_WIDTH := 540.0
+const CARDS_MAX_WIDTH := 840.0
+const SIDE_PADDING := 12
 const CATEGORIES := {
 	&"weapon": "무기",
 	&"defense_equipment": "방어장비",
@@ -11,6 +14,7 @@ const CATEGORIES := {
 }
 
 var _inventory: Inventory
+var _equipment: Equipment
 var _category_id := &"weapon"
 
 @onready var _cards: BoxContainer = %Cards
@@ -23,6 +27,8 @@ var _category_id := &"weapon"
 @onready var _detail_name: Label = %DetailName
 @onready var _detail_type: Label = %DetailType
 @onready var _description: Label = %Description
+@onready var _equip: Button = %Equip
+@onready var _slots: VBoxContainer = %Slots
 
 
 func _ready() -> void:
@@ -38,21 +44,37 @@ func _ready() -> void:
 		button.pressed.connect(_change_category.bind(id))
 		_categories.add_child(button)
 	_items.item_selected.connect(_show_details)
-	resized.connect(_layout_cards)
+	_equip.pressed.connect(_equip_selected)
+	for row in _slots.get_children():
+		row.get_node("Row/Unequip").pressed.connect(_unequip.bind(row.get_meta(&"slot_id")))
+	var page := get_parent() as ScrollContainer
+	if page != null:
+		page.resized.connect(_layout_cards)
+	else:
+		resized.connect(_layout_cards)
 	_layout_cards()
 	_refresh()
 
 
-func bind_inventory(inventory: Inventory) -> void:
+func bind_equipment(inventory: Inventory, equipment: Equipment) -> void:
 	if _inventory != null:
 		_inventory.changed.disconnect(_refresh)
+	if _equipment != null:
+		_equipment.changed.disconnect(_refresh_slots)
 	_inventory = inventory
+	_equipment = equipment
 	_inventory.changed.connect(_refresh)
+	_equipment.changed.connect(_refresh_slots)
 	_refresh()
 
 
 func _layout_cards() -> void:
-	_cards.vertical = size.x < STACK_BELOW_WIDTH
+	var page := get_parent() as ScrollContainer
+	var width := page.size.x if page != null else size.x
+	var margin := maxi(SIDE_PADDING, floori((width - CARDS_MAX_WIDTH) * 0.5))
+	add_theme_constant_override(&"margin_left", margin)
+	add_theme_constant_override(&"margin_right", margin)
+	_cards.vertical = width < STACK_BELOW_WIDTH
 
 
 func _change_category(id: StringName) -> void:
@@ -100,6 +122,7 @@ func _refresh() -> void:
 	_details.visible = not selected.is_empty()
 	if _details.visible:
 		_show_details(selected[0])
+	_refresh_slots()
 
 
 func _show_details(index: int) -> void:
@@ -109,3 +132,39 @@ func _show_details(index: int) -> void:
 	_detail_name.text = item.display_name
 	_detail_type.text = "분류 · %s" % CATEGORIES[item.category]
 	_description.text = item.description if not item.description.is_empty() else "설명 정보 없음"
+	_refresh_equip_button(item.item_id)
+
+
+func _refresh_equip_button(item_id: StringName) -> void:
+	_equip.visible = Equipment.SLOT_CATEGORIES.has(_category_id)
+	_equip.disabled = _equipment == null or not _equipment.can_equip(_category_id, item_id)
+	_equip.tooltip_text = "현재 장비를 먼저 해제하세요." if _equip.disabled else ""
+
+
+func _refresh_slots() -> void:
+	if _equipment == null:
+		return
+	var selected := _items.get_selected_items()
+	if not selected.is_empty():
+		_refresh_equip_button(_items.get_item_metadata(selected[0]))
+	for row in _slots.get_children():
+		var slot: StringName = row.get_meta(&"slot_id")
+		var item := _inventory.get_definition(_equipment.get_item_id(slot))
+		var status := row.get_node("Row/Status") as Label
+		var unequip := row.get_node("Row/Unequip") as Button
+		status.text = item.display_name if item != null else "미장착"
+		status.tooltip_text = item.display_name if item != null else ""
+		unequip.visible = item != null
+		unequip.disabled = not _equipment.can_unequip(slot)
+		unequip.tooltip_text = "인벤토리 수량 한도에 도달했습니다." if unequip.disabled else ""
+
+
+func _equip_selected() -> void:
+	var selected := _items.get_selected_items()
+	if _equipment != null and not selected.is_empty():
+		_equipment.equip(_category_id, _items.get_item_metadata(selected[0]))
+
+
+func _unequip(slot: StringName) -> void:
+	if _equipment != null:
+		_equipment.unequip(slot)
