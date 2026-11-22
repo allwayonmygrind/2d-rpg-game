@@ -1,6 +1,7 @@
 extends Control
 
 const Settings = preload("res://scripts/gathering/gathering_settings.gd")
+const CameraZoom = preload("res://scripts/game/camera_zoom.gd")
 
 signal mode_requested(mode: Settings.Mode)
 
@@ -11,6 +12,11 @@ signal mode_requested(mode: Settings.Mode)
 @onready var _detail: VBoxContainer = _pages.get_node("Detail")
 @onready var _main: VBoxContainer = _pages.get_node("Main")
 @onready var _mode: OptionButton = _detail.get_node("Mode")
+@onready var _zoom_options: VBoxContainer = _detail.get_node("CameraZoom")
+@onready var _zoom_slider: HSlider = _zoom_options.get_node("Slider")
+@onready var _zoom_value: Label = _zoom_options.get_node("Header/Value")
+@onready var _zoom_status: Label = _zoom_options.get_node("Status")
+var _camera_zoom: CameraZoom
 var _current: VBoxContainer
 
 
@@ -20,7 +26,7 @@ func _ready() -> void:
 	_root.get_node("OpenMain").pressed.connect(_show_page.bind(_main))
 	for category in ["Graphics", "Sound", "Controls", "Gameplay"]:
 		var button := _settings.get_node(category) as Button
-		button.pressed.connect(_open_category.bind(button.text, category == "Controls"))
+		button.pressed.connect(_open_category.bind(button.text, category))
 	for page in [_settings, _detail, _main]:
 		page.get_node("Back").pressed.connect(go_back)
 	_mode.add_item("토글형", Settings.Mode.TOGGLE)
@@ -50,9 +56,33 @@ func show_gathering_mode(mode: Settings.Mode, saved: bool) -> void:
 	_detail.get_node("ModeStatus").text = "" if saved else "저장 실패 · 기존 조작 설정을 유지합니다"
 
 
-func _open_category(title: String, controls: bool) -> void:
+func bind_camera_zoom(zoom: CameraZoom) -> void:
+	_camera_zoom = zoom
+	_zoom_slider.min_value = CameraZoom.MIN_PERCENT
+	_zoom_slider.max_value = CameraZoom.MAX_PERCENT
+	_zoom_slider.value_changed.connect(zoom.set_target)
+	_zoom_options.get_node("Reset").pressed.connect(zoom.set_target.bind(CameraZoom.DEFAULT_PERCENT))
+	zoom.target_changed.connect(_show_zoom)
+	zoom.save_finished.connect(_show_zoom_save_result)
+	_show_zoom(zoom.target_percent)
+
+
+func _show_zoom(percent: float) -> void:
+	_zoom_slider.set_value_no_signal(percent)
+	var displayed := snappedf(percent, 0.01)
+	_zoom_value.text = "%d%%" % int(displayed) if displayed == floorf(displayed) else "%.2f%%" % displayed
+
+
+func _show_zoom_save_result(saved: bool) -> void:
+	_zoom_status.visible = not saved
+
+
+func _open_category(title: String, category: String) -> void:
+	var controls := category == "Controls"
+	var graphics := category == "Graphics" and _camera_zoom != null
 	_detail.get_node("Title").text = title
-	_detail.get_node("Unavailable").visible = not controls
+	_detail.get_node("Unavailable").visible = not controls and not graphics
+	_zoom_options.visible = graphics
 	_detail.get_node("ModeLabel").visible = controls
 	_mode.visible = controls
 	_detail.get_node("ModeStatus").visible = controls

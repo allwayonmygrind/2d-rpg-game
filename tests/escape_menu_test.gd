@@ -84,7 +84,7 @@ func run_checks() -> void:
 		"Keyboard focus scrolls the Back button into reach")
 	root.size = Vector2i(1152, 648)
 	root.content_scale_mode = scale_mode
-	pages.get_node("Settings/Graphics").pressed.emit()
+	pages.get_node("Settings/Sound").pressed.emit()
 	check(pages.get_node("Detail/Unavailable").is_visible_in_tree() and not mode.is_visible_in_tree(), "Unimplemented category has no fake option")
 	tap(KEY_ESCAPE)
 	check(pages.get_node("Settings").visible, "Esc from a category returns to settings")

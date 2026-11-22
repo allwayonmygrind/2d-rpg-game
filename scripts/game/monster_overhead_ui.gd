@@ -7,6 +7,7 @@ const HEAD_OFFSET := Vector3(0, 1.15, 0)
 var _target: Node3D
 var _camera: Camera3D
 var _fighter: Fighter
+var _sprite: Sprite3D
 var _corner_panels: Array[Control]
 
 @onready var _name_label: Label = $Content/Name
@@ -27,10 +28,11 @@ func _refresh_scale() -> void:
 
 
 func bind(target: Node3D, camera: Camera3D, fighter: Fighter, corner_panels: Array[Control],
-		display_name := "", level := 0, title := "") -> void:
+		display_name := "", level := 0, title := "", sprite: Sprite3D = null) -> void:
 	_target = target
 	_camera = camera
 	_fighter = fighter
+	_sprite = sprite
 	_corner_panels = corner_panels
 	_name_label.text = display_name
 	_name_label.visible = not display_name.is_empty()
@@ -66,7 +68,7 @@ func _process(_delta: float) -> void:
 	if (parent != null and not parent.is_visible_in_tree()) or not _fighter.is_alive() or not _target.is_visible_in_tree():
 		hide()
 		return
-	var head := _target.global_position + HEAD_OFFSET
+	var head := head_position()
 	if not _camera.is_position_in_frustum(head):
 		hide()
 		return
@@ -89,3 +91,11 @@ func _process(_delta: float) -> void:
 				rect.position.x = reserved.position.x - rect.size.x - 4.0
 	position = rect.position
 	visible = viewport.encloses(rect)
+
+
+func head_position() -> Vector3:
+	if not is_instance_valid(_sprite) or _sprite.texture == null:
+		return _target.global_position + HEAD_OFFSET
+	# 빌보드의 위쪽은 월드 Y축이 아닌 카메라의 위쪽을 향한다.
+	var up := _camera.global_basis.y.normalized() if _sprite.billboard == BaseMaterial3D.BILLBOARD_ENABLED else _sprite.global_basis.y.normalized()
+	return _sprite.global_position + up * _sprite.get_aabb().end.y * _sprite.global_basis.y.length()

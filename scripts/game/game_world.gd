@@ -12,6 +12,7 @@ const TrainingStation = preload("res://scripts/experiments/hybrid_training_stati
 const PlayerInput = preload("res://scripts/game/player_input.gd")
 const PlayerCombat = preload("res://scripts/game/player_combat_3d.gd")
 const GameHud = preload("res://scripts/game/game_hud.gd")
+const CameraZoom = preload("res://scripts/game/camera_zoom.gd")
 const WorldRegions = preload("res://scripts/world/world_regions.gd")
 const SaveSlot = preload("res://scripts/save/save_slot.gd")
 const Inventory = preload("res://scripts/inventory/inventory.gd")
@@ -35,6 +36,7 @@ var player_fighter := Fighter.new(100, DefenseProfile.new())
 var save_slot := SaveSlot.new()
 var gathering_settings := GatheringSettings.new()
 var gathering: GatheringController
+var _camera_zoom: CameraZoom
 var _save_skill_definitions := {TRAINING_SLASH.skill_id: TRAINING_SLASH}
 var _save_command := SaveCommand.NONE
 var _combat: PlayerCombat
@@ -66,6 +68,9 @@ func _ready() -> void:
 	_monster.target_fighter = player_fighter
 
 	_hud.bind(character_state, TRAINING_SLASH, camera, actor, player_fighter, inventory)
+	_camera_zoom = CameraZoom.new(camera)
+	add_child(_camera_zoom)
+	_hud.escape_menu.bind_camera_zoom(_camera_zoom)
 	_hud.track_monster(_monster)
 	gathering = GatheringController.new(actor, inventory, gathering_settings)
 	gathering.gathered.connect(_hud.show_pickup.unbind(1))
@@ -206,6 +211,18 @@ func _relocate_and_refresh(position: Vector3) -> void:
 	_follow_actor()
 	if connect_test_regions:
 		_regions.update_player_position(actor.global_position)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed):
+		return
+	if event.button_index != MOUSE_BUTTON_WHEEL_UP and event.button_index != MOUSE_BUTTON_WHEEL_DOWN:
+		return
+	if _hud.is_over_panel(event.position):
+		return
+	var direction := 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+	_camera_zoom.step(direction, event.factor)
+	get_viewport().set_input_as_handled()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

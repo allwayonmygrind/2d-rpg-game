@@ -113,7 +113,7 @@ func track_monster(monster: Monster, display_name := "", level := 0, title := ""
 	_overheads.add_child(overhead)
 	var fighter := monster.fighter
 	var corner_panels: Array[Control] = [_status_stack]
-	overhead.bind(monster, _camera, fighter, corner_panels, display_name, level, title)
+	overhead.bind(monster, _camera, fighter, corner_panels, display_name, level, title, monster.sprite)
 	var feedback := _show_hit.bind(monster)
 	fighter.hit_resolved.connect(feedback)
 	monster.tree_exiting.connect(func():
@@ -228,7 +228,7 @@ func _show_hit(applied: int, outcome: Fighter.Outcome, body: CharacterBody3D) ->
 	elif outcome == Fighter.Outcome.EVADED:
 		message = "회피"
 		color = Color("#aceaff")
-	_feedback.show_feedback(message, color, _camera.unproject_position(body.global_position + Space.HIT_HEIGHT))
+	_feedback.show_world_feedback(message, color, _camera, body.global_position + Space.HIT_HEIGHT)
 
 
 func _refresh_level() -> void:

@@ -117,6 +117,42 @@ layout_mode = 2
 theme_type_variation = &"MutedLabel"
 autowrap_mode = 3
 
+[node name="CameraZoom" type="VBoxContainer" parent="Panel/Scroll/Pages/Detail"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="Panel/Scroll/Pages/Detail/CameraZoom"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Panel/Scroll/Pages/Detail/CameraZoom/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SectionHeading"
+text = "카메라 확대·축소"
+autowrap_mode = 3
+
+[node name="Value" type="Label" parent="Panel/Scroll/Pages/Detail/CameraZoom/Header"]
+layout_mode = 2
+text = "100%"
+
+[node name="Slider" type="HSlider" parent="Panel/Scroll/Pages/Detail/CameraZoom"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 24)
+step = 0.0
+scrollable = false
+
+[node name="Reset" type="Button" parent="Panel/Scroll/Pages/Detail/CameraZoom"]
+layout_mode = 2
+text = "기본값 복원"
+
+[node name="Status" type="Label" parent="Panel/Scroll/Pages/Detail/CameraZoom"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "줌 설정을 저장하지 못했습니다"
+autowrap_mode = 3
+
 [node name="Unavailable" type="Label" parent="Panel/Scroll/Pages/Detail"]
 layout_mode = 2
 theme_type_variation = &"MutedLabel"

@@ -8,6 +8,16 @@ var _next_slot := 0
 
 ## 다른 표시 유형도 같은 떠오르기와 페이드 애니메이션을 사용할 수 있다.
 func show_feedback(message: String, color: Color, hit_position: Vector2) -> void:
+	_show_popup(message, color, func(_popup: Label) -> Vector2: return hit_position)
+
+
+func show_world_feedback(message: String, color: Color, camera: Camera3D, hit_position: Vector3) -> void:
+	_show_popup(message, color, func(popup: Label) -> Vector2:
+		popup.visible = camera.is_position_in_frustum(hit_position)
+		return camera.unproject_position(hit_position))
+
+
+func _show_popup(message: String, color: Color, project: Callable) -> void:
 	var popup := Label.new()
 	popup.text = message
 	popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -24,9 +34,11 @@ func show_feedback(message: String, color: Color, hit_position: Vector2) -> void
 	var extra_height := 22.0 * floorf(float(_next_slot) / LANES.size())
 	_next_slot = (_next_slot + 1) % (LANES.size() * 3)
 	var label_width := popup.get_combined_minimum_size().x
-	popup.global_position = hit_position + Vector2(lane - label_width * 0.5, -52.0 - extra_height)
+	var offset := Vector2(lane - label_width * 0.5, -52.0 - extra_height)
+	var move := func(rise: float): popup.global_position = project.call(popup) + offset - Vector2(0, rise)
+	move.call(0.0)
 
 	var animation := popup.create_tween().set_parallel()
-	animation.tween_property(popup, "global_position", popup.global_position + Vector2(0, -38), LIFETIME)
+	animation.tween_method(move, 0.0, 38.0, LIFETIME)
 	animation.tween_property(popup, "modulate:a", 0.0, LIFETIME)
 	animation.chain().tween_callback(popup.queue_free)
