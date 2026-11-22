@@ -104,11 +104,15 @@ func check_large_catalog() -> void:
 	var next := panel.get_node("%Next") as Button
 	var detail := panel.get_node("%DetailPane") as Control
 	var empty_hint := panel.get_node("%EmptyHint") as Label
+	var detail_icon := panel.get_node("%DetailIcon") as TextureRect
 	check(grid.get_child_count() == 100 and grid.get_child(0).get_meta("mastery_id") == &"bulk_0",
 		"Only one page of the 12,000-entry catalog is created")
 	check(detail.visible and empty_hint.visible, "The detail area starts with a selection hint")
 	(grid.get_child(0) as Button).pressed.emit()
 	check(detail.visible and not empty_hint.visible, "Selecting fills the fixed detail area")
+	var fallback := grid.get_child(0).get_node("Content/Header/MasteryIcon") as TextureRect
+	check(detail_icon.visible and fallback.texture == detail_icon.texture and fallback.texture != null and
+		fallback.texture.resource_path.ends_with("/default.svg"), "Unmapped masteries share the default icon in both views")
 	next.pressed.emit()
 	check(grid.get_child_count() == 100 and grid.get_child(0).get_meta("mastery_id") == &"bulk_100" and detail.visible and empty_hint.visible,
 		"Pagination remains bounded and clears a selection that left the page")
@@ -166,6 +170,7 @@ func check_ui_and_respawn() -> void:
 	var detail := panel.get_node("%DetailPane") as Control
 	var empty_hint := panel.get_node("%EmptyHint") as Label
 	var title := panel.get_node("%DetailTitle") as Label
+	var detail_icon := panel.get_node("%DetailIcon") as TextureRect
 	var motion := world.actor.get_node("AttackMotion") as Node3D
 	key(KEY_TAB)
 	tabs.current_tab = 3
@@ -180,6 +185,12 @@ func check_ui_and_respawn() -> void:
 	var first := grid.get_child(0) as Button
 	check(first.size.x <= 200.0 and is_equal_approx(first.size.y, 79.0), "Cards stay within fixed size limits at FHD")
 	var another := grid.get_child(1) as Button
+	check(not detail_icon.visible, "Unselected detail shows no mastery icon")
+	for item: Button in grid.get_children():
+		var id: StringName = item.get_meta("mastery_id")
+		var icon := item.get_node("Content/Header/MasteryIcon") as TextureRect
+		check(icon.texture != null and icon.texture.resource_path.ends_with("/%s.svg" % id),
+			"Registered %s shows its assigned icon" % id)
 	click_control(first)
 	await process_frame
 	var card_scroll := panel.get_node("%CardScroll") as ScrollContainer
@@ -194,10 +205,13 @@ func check_ui_and_respawn() -> void:
 	await process_frame
 	check(detail.is_visible_in_tree() and title.text == "채광" and another.button_pressed and not first.button_pressed,
 		"Another card immediately updates the fixed detail panel")
+	check(detail_icon.visible and detail_icon.texture == another.get_node("Content/Header/MasteryIcon").texture,
+		"The detail header reuses the newly selected card texture")
 	click_control(panel.get_node("%Close"))
 	await process_frame
 	check(detail.is_visible_in_tree() and detail.get_global_rect() == detail_rect and empty_hint.is_visible_in_tree() and
-		not another.button_pressed and grid.get_child_count() == 6, "Clear keeps the panel and cards in place and restores the hint")
+		not another.button_pressed and not detail_icon.visible and grid.get_child_count() == 6,
+		"Clear keeps the panel and cards in place and restores the hint")
 	filter.select(2)
 	filter.item_selected.emit(2)
 	check(grid.get_child_count() == 3 and grid.get_child(0).get_meta("mastery_id") == &"combat", "Category filter shows combat entries")
@@ -230,6 +244,14 @@ func check_ui_and_respawn() -> void:
 		"Compact view uses fewer columns and keeps the close button visible with detail scrolling")
 	check(search.text == "검술" and filter.selected == 2 and card.button_pressed and title.text == "검술",
 		"Resizing and tab switching preserve the filters, selection, and detail")
+	var card_title := card.get_node("Content/Header/Title") as Label
+	var card_icon := card.get_node("Content/Header/MasteryIcon") as TextureRect
+	var card_progress := card.get_node("Content/Progress") as ProgressBar
+	check(card.size.y == 79 and card.get_global_rect().encloses(card_progress.get_global_rect()) and
+		not card_title.get_global_rect().intersects(card_icon.get_global_rect()) and
+		not card_progress.get_global_rect().intersects(card_icon.get_global_rect()) and
+		not title.get_global_rect().intersects(detail_icon.get_global_rect()),
+		"Compact icon placement leaves card size, title and progress intact")
 	Input.action_press(&"basic_attack")
 	mouse(close.get_global_rect().get_center(), true)
 	await ticks(10)

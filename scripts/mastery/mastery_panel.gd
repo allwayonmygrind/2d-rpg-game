@@ -4,6 +4,7 @@ const Masteries = preload("res://scripts/mastery/character_masteries.gd")
 const Definition = preload("res://data/mastery/mastery_definition.gd")
 const Progression = preload("res://scripts/mastery/mastery_progression.gd")
 const Card = preload("res://scenes/mastery_card.tscn")
+const Icons = preload("res://scripts/mastery/mastery_icons.gd")
 const PAGE_SIZE := 100
 const CARD_MIN_WIDTH := 178.0
 const CARD_MAX_WIDTH := 200.0
@@ -26,6 +27,7 @@ var _selected_id := &""
 @onready var _empty_hint: Label = %EmptyHint
 @onready var _clear_selection_button: Button = %Close
 @onready var _title: Label = %DetailTitle
+@onready var _detail_icon: TextureRect = %DetailIcon
 @onready var _detail_category: Label = %DetailCategory
 @onready var _level: Label = %DetailLevel
 @onready var _rank: Label = %Rank
@@ -81,6 +83,7 @@ func _render_page() -> void:
 		var id := _matches[index].mastery_id
 		var card := Card.instantiate() as Button
 		card.set_meta(&"mastery_id", id)
+		card.get_node("Content/Header/MasteryIcon").texture = Icons.for_id(id)
 		card.pressed.connect(_select_card.bind(id))
 		_grid.add_child(card)
 		_cards[id] = card
@@ -116,7 +119,7 @@ func _refresh_visible_cards() -> void:
 		var definition := _masteries.registry.get_definition(id)
 		var level := _masteries.get_level(id)
 		var progress := card.get_node("Content/Progress") as ProgressBar
-		card.get_node("Content/Title").text = definition.display_name
+		card.get_node("Content/Header/Title").text = definition.display_name
 		card.get_node("Content/Level").text = "Lv.%d" % level
 		card.tooltip_text = "%s · Lv.%d" % [definition.display_name, level]
 		card.set_pressed_no_signal(id == _selected_id)
@@ -142,6 +145,7 @@ func _clear_selection() -> void:
 	_selected_id = &""
 	_title.text = "숙련도 상세"
 	_title.tooltip_text = ""
+	_detail_icon.hide()
 	_clear_selection_button.hide()
 	_detail_scroll.hide()
 	_empty_hint.show()
@@ -162,6 +166,8 @@ func _show_details() -> void:
 	var rank := _masteries.get_rank(_selected_id)
 	_title.text = definition.display_name
 	_title.tooltip_text = definition.display_name
+	_detail_icon.texture = Icons.for_id(_selected_id)
+	_detail_icon.show()
 	_detail_category.text = "카테고리 · " + definition.category.display_name
 	_level.text = "Lv.%d" % level
 	_total_xp.text = str(xp)
