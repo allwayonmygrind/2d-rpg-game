@@ -1,10 +1,11 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/game/unified_character_menu.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/inventory_panel.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/character_panel.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/skill_panel.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/mastery_panel.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/equipment_panel.tscn" id="6_equipment"]
 
 [ext_resource type="Theme" path="res://scenes/game/game_menu_theme.tres" id="2_theme"]
 
@@ -84,19 +85,17 @@ size_flags_horizontal = 3
 size_flags_vertical = 0
 allow_investment = true
 
-[node name="Equipment" type="MarginContainer" parent="MainLayout/LeftContent"]
+[node name="Equipment" type="ScrollContainer" parent="MainLayout/LeftContent"]
 visible = false
 layout_mode = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 16
+horizontal_scroll_mode = 0
+follow_focus = true
 metadata/title = "장비"
 
-[node name="EquipmentStatus" type="Label" parent="MainLayout/LeftContent/Equipment"]
+[node name="EquipmentPanel" parent="MainLayout/LeftContent/Equipment" instance=ExtResource("6_equipment")]
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 0
-theme_type_variation = &"MutedLabel"
-text = "장비 시스템 준비 중"
-autowrap_mode = 3
 
 [node name="Skills" type="ScrollContainer" parent="MainLayout/LeftContent"]
 visible = false

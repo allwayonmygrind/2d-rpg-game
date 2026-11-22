@@ -28,7 +28,7 @@ func run_checks() -> void:
 	var save_status := world.get_node("HUD/LeftFooter/SaveStatus") as Label
 	var tabs := menu.get_node("MainLayout/LeftContent") as TabContainer
 	var inventory_page := menu.get_node("MainLayout/LeftContent/Inventory") as ScrollContainer
-	var equipment_status := tabs.get_node("Equipment/EquipmentStatus") as Label
+	var equipment_panel := tabs.get_node("Equipment/EquipmentPanel") as Control
 	var currency_area := inventory_page.get_node("Content/CurrencyArea") as Label
 	var skill_panel := tabs.get_node("Skills/SkillPanel") as Control
 	var character_panel := tabs.get_node("Character/CharacterPanel") as Control
@@ -101,8 +101,8 @@ func run_checks() -> void:
 		if index == 4:
 			check(currency_area.is_visible_in_tree() and currency_area.text == "재화 시스템 준비 중", "Inventory shows the currency implementation status")
 		if index == 1:
-			check(equipment_status.is_visible_in_tree() and equipment_status.text == "장비 시스템 준비 중" and
-				equipment_status.get_parent().get_child_count() == 1, "Equipment shows only an inactive status")
+			check(equipment_panel.is_visible_in_tree(), "Equipment shows its dedicated panel")
+			check_equipment(equipment_panel, world)
 	await ticks(10)
 	check(not motion.visible, "Tab clicks do not cause a world attack")
 	var search := tabs.get_node("Masteries/MasteryPanel").get_node("%Search") as LineEdit
@@ -283,6 +283,28 @@ func run_checks() -> void:
 
 	print("Hybrid UI checks finished with %d failure(s)." % failures)
 	quit(0 if failures == 0 else 1)
+
+
+func check_equipment(panel: Control, world: World) -> void:
+	var categories := panel.get_node("%Categories")
+	var slots := panel.get_node("%Slots")
+	var items := panel.get_node("%Items") as ItemList
+	check(slots.has_node("Weapon") and slots.has_node("DefenseEquipment"),
+		"Weapon and defense equipment have independent display slots")
+	var expected := ["무기", "방어장비", "방어구", "장신구"]
+	check(categories.get_child_count() == expected.size(), "Equipment has four categories")
+	world.inventory.add_item(&"test_wood", 2)
+	world.inventory.add_item(&"test_stone", 1)
+	for index in range(categories.get_child_count()):
+		var button := categories.get_child(index) as Button
+		check(button.text == expected[index], "Category is available in the approved order")
+		button.set_pressed_no_signal(true)
+		button.pressed.emit()
+		check(panel.get_node("%Empty").visible and panel.get_node("%SelectionHint").visible and
+			items.item_count == 0 and panel.get_node("%Summary").text == "종류 0종 · 총수량 0개",
+			"Materials are excluded from the equipment category")
+	world.inventory.remove_item(&"test_wood", 2)
+	world.inventory.remove_item(&"test_stone", 1)
 
 
 func check_gameplay_hud_layout(world: World) -> void:

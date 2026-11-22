@@ -14,6 +14,7 @@ const Space = preload("res://scripts/experiments/hybrid_combat_space.gd")
 const Region = preload("res://scripts/world/world_region.gd")
 const Inventory = preload("res://scripts/inventory/inventory.gd")
 const InventoryPanel = preload("res://scripts/inventory/inventory_panel.gd")
+const EquipmentPanel = preload("res://scripts/equipment/equipment_panel.gd")
 const Item = preload("res://data/items/item_definition.gd")
 const PickupMessages = preload("res://scripts/game/pickup_messages.gd")
 const MasteryPanel = preload("res://scripts/mastery/mastery_panel.gd")
@@ -52,6 +53,7 @@ var _mission_tracking: Dictionary[StringName, bool] = {TRAINING_MISSION_ID: true
 @onready var _region_status: Label = $RegionStatus
 @onready var _save_status: Label = $LeftFooter/SaveStatus
 @onready var _inventory_panel: InventoryPanel = $UnifiedCharacterMenu/MainLayout/LeftContent/Inventory/Content/InventoryPanel
+@onready var _equipment_panel: EquipmentPanel = $UnifiedCharacterMenu/MainLayout/LeftContent/Equipment/EquipmentPanel
 @onready var _pickup_messages: PickupMessages = $LeftFooter/PickupMessages
 @onready var escape_menu: EscapeMenu = $EscapeMenu
 @onready var _mastery_panel: MasteryPanel = $UnifiedCharacterMenu/MainLayout/LeftContent/Masteries/MasteryPanel
@@ -98,6 +100,7 @@ func bind(state: CharacterState, skill: SkillDefinition, camera: Camera3D, actor
 	_skill_panel.bind_skills(_state.skills)
 	_character_panel.bind_character(_state)
 	_inventory_panel.bind_inventory(inventory)
+	_equipment_panel.bind_inventory(inventory)
 	_mastery_panel.bind_masteries(_state.masteries)
 	_state.level_changed.connect(_refresh_level)
 	_state.skills.changed.connect(_refresh_skill_status)
